@@ -8,10 +8,10 @@ The [master README](../README.md) defines the features, routes, field names, and
 
 | Area | Files to put in the setup PR | First check |
 |---|---|---|
-| Project root | `README.md`, `docs/`, and `.gitignore`. Record the team's JDK and Node.js requirements, the planned SQL Server setup, and the steps for starting each app. Ignore local credentials, build output, and dependency folders. | A teammate can find the agreed commands and knows which tools to install. |
+| Project root | `README.md`, `docs/`, and `.gitignore`. Record the team's JDK and Node.js requirements, the planned MySQL Server setup, and the steps for starting each app. Ignore local credentials, build output, and dependency folders. | A teammate can find the agreed commands and knows which tools to install. |
 | Frontend | `frontend/package.json`, `package-lock.json`, `index.html`, `vite.config.js`, `src/main.jsx`, and `src/App.jsx`. Put the shared router or navigation shell in `App.jsx` and use simple placeholders for `/` and `/login`. | The React shell opens on port `5173`. Both placeholder routes load. |
-| Backend | In each of `services/reports/`, `services/matching/`, and `services/recovery/`, commit `pom.xml`, the Maven Wrapper files (`mvnw`, `mvnw.cmd`, and `.mvn/wrapper/`), a Spring Boot application class, and `src/main/resources/application.yml`. Start with the web and test dependencies. | Reports starts on `8081`, Matching on `8082`, and Recovery on `8083`. The empty shells can start before SQL Server is configured. |
-| Database setup | Record the proposed SQL Server database names and document local provisioning when persistence is added. The database members agree on migration numbers with each service owner. | Everyone can identify which service database and migration directory they own. |
+| Backend | In each of `services/reports/`, `services/matching/`, and `services/recovery/`, commit `pom.xml`, the Maven Wrapper files (`mvnw`, `mvnw.cmd`, and `.mvn/wrapper/`), a Spring Boot application class, and `src/main/resources/application.yml`. Start with the web and test dependencies. | Reports starts on `8081`, Matching on `8082`, and Recovery on `8083`. The empty shells can start before MySQL Server is configured. |
+| Database setup | Record the proposed MySQL Server database names and document local provisioning when persistence is added. The database members agree on migration numbers with each service owner. | Everyone can identify which service database and migration directory they own. |
 
 Use these packages for the initial application classes and their feature code:
 
@@ -21,7 +21,7 @@ Use these packages for the initial application classes and their feature code:
 | Matching | `lk.nsbm.lostfound.matching` | `MatchingApplication.java` |
 | Recovery | `lk.nsbm.lostfound.recovery` | `RecoveryApplication.java` |
 
-Each application class lives under `src/main/java/` in its package directory. Add JPA, the Microsoft SQL Server JDBC driver, Flyway with its SQL Server module, and database configuration in the first PR for a service that needs persistence. Coordinate that PR with the database owner so it runs against their migrations. Before the setup merges, frontend members can design screens, backend members can write down expected API behavior, and database members can draft their migration and review columns with the service owners.
+Each application class lives under `src/main/java/` in its package directory. Add JPA, MySQL Connector/J (`com.mysql:mysql-connector-j`), Flyway with its MySQL module (`org.flywaydb:flyway-mysql`), and database configuration in the first PR for a service that needs persistence. Coordinate that PR with the database owner so it runs against their migrations. Before the setup merges, frontend members can design screens, backend members can write down expected API behavior, and database members can draft their migration and review columns with the service owners.
 
 ## Make the first feature commit small
 
@@ -61,7 +61,7 @@ Put migrations inside the service that owns the tables, in `services/<service>/s
 | **Database 1 · Accounts, reports, and photos** · `feat/database/reports-schema` | In Reports, start with `V1__create_users.sql`. Follow with `V2__create_reports_and_photos.sql` after agreeing the report and photo fields. | The first migration creates `users` with a unique `student_id`. The second introduces `reports` and `report_photos` with the agreed references. Verify the migrations on a fresh `findloop_reports` database. |
 | **Database 2 · Matching and recovery** · `feat/database/matching-recovery-schema` | Start with Matching's `V1__create_matches.sql`. Add Recovery's `V1__create_recovery_requests.sql` in that service's migration directory. | Matching enforces one row per lost and found pair. Recovery enforces one request per match. Verify the two migrations independently on fresh databases. |
 
-Use Flyway to create the tables for repeatable local setup. Keep demo data separate from the schema migrations and use fictional accounts. Keep agreed table and column names aligned with the README. Once a migration has been shared and applied, make any correction in a new migration.
+Write migration scripts using MySQL syntax and apply them with Flyway for repeatable local setup. Use MySQL Workbench to inspect the test database and run queries by hand. Keep demo data separate from the schema migrations and use fictional accounts. Keep agreed table and column names aligned with the README. Once a migration has been shared and applied, make any correction in a new migration.
 
 ## Before pushing your first commit
 

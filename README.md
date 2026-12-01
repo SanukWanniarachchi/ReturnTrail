@@ -12,7 +12,7 @@ This app helps NSBM students report lost and found items, discover possible matc
 
 ## Run the demo skeleton locally
 
-Use JDK 21 or 25 and Node.js 22.12+ or 24 LTS with npm. The Maven Wrapper manages Maven. Microsoft SQL Server is needed when running database-backed features.
+Use JDK 21 or 25 and Node.js 22.12+ or 24 LTS with npm. The Maven Wrapper manages Maven. MySQL Server is needed when running database-backed features.
 
 From the repository root, open one terminal for each row and run the commands in order.
 
@@ -50,10 +50,12 @@ Confirm the scope and service split with the supervisor before implementation. T
 |---|---|---|
 | Frontend | React, JavaScript, Vite, HTML and CSS | Build the screens, send REST requests, and show loading, empty, success, and error states. |
 | Backend | Java, Spring Boot, Maven, Spring Security, Spring Data JPA | Authenticate users, validate input, apply business rules, and return JSON. Each service has controller, service, and repository layers. |
-| Database | Microsoft SQL Server with Flyway migrations | Store accounts, reports, matches, and recovery records in databases owned by their respective services. |
+| Database | MySQL Server with Flyway migrations | Store accounts, reports, matches, and recovery records in databases owned by their respective services. |
 | Team workflow | Git, GitHub pull requests, Postman or Swagger for API checks | Review changes and test handoffs on a shared `main` branch. |
 
-The browser calls the Spring Boot APIs. Each service reads and writes its own database. The proposed local setup uses one Microsoft SQL Server instance with a separate database for each service.
+The browser calls the Spring Boot APIs. Each service reads and writes its own database. The proposed local setup uses one MySQL Server instance with a separate database for each service.
+
+Write migrations using MySQL syntax. Flyway applies the versioned migration scripts committed with each service. Use MySQL Workbench to connect to MySQL Server, inspect tables, and run queries during development.
 
 - **Reports** owns registration, sign-in, lost and found reports and their photos, the campus feed, and My Reports. It exposes report data and authorized status updates to the other services.
 - **Matching** calls Reports to find opposite-type reports, ranks them, and returns candidate matches.
@@ -76,8 +78,8 @@ The browser uses relative `/api/...` URLs. Configure the Vite development proxy 
 
 ### Names and common types
 
-- Use `camelCase` for Java fields, JSON properties, and JavaScript variables. Use `PascalCase` for Java classes and React components, and `snake_case` for SQL Server tables and columns.
-- Use `id` for a record's own ID and a qualified name in references, such as `reportId`, `lostReportId`, `foundReportId`, `matchId`, or `recoveryId`. IDs are server-generated UUID strings in JSON and `CHAR(36)` in SQL Server. Treat `studentId` as a string.
+- Use `camelCase` for Java fields, JSON properties, and JavaScript variables. Use `PascalCase` for Java classes and React components, and `snake_case` for MySQL tables and columns.
+- Use `id` for a record's own ID and a qualified name in references, such as `reportId`, `lostReportId`, `foundReportId`, `matchId`, or `recoveryId`. IDs are server-generated UUID strings in JSON and `CHAR(36)` in MySQL. Treat `studentId` as a string.
 - Use `reportType` with `LOST` or `FOUND`. Use `category` with `ELECTRONICS`, `STUDENT_ID`, `CLOTHING`, `PERSONAL_ITEMS`, or `OTHER`. Use `status` with `OPEN` or `RETURNED` for a report. Recovery has its own status values below.
 - Send date and time fields as ISO 8601 strings with an offset. Normalize to UTC in storage. A campus-form time entered in Sri Lanka should reach the API with the correct offset.
 - Use plural resource names in URLs. List endpoints return JSON arrays, including `[]` for empty results. The starter feed searches item name or campus location with `q`, filters using `reportType`, and lists newest submissions first.
@@ -212,7 +214,7 @@ Use the committed project skeleton for the service you're assigned. In Postman o
 
 ## One standard for all nine members
 
-**Start from the shared contract.** Begin with `POST /api/auth/login`, `POST /api/reports`, and `GET /api/reports`. React and Java use `itemName` while SQL Server stores `item_name`. The backend handles that mapping. Use the same fictional sample data when testing the homepage and form. [Homepage and login walkthrough](docs/03-homepage-and-login.md)
+**Start from the shared contract.** Begin with `POST /api/auth/login`, `POST /api/reports`, and `GET /api/reports`. React and Java use `itemName` while MySQL stores `item_name`. The backend handles that mapping. Use the same fictional sample data when testing the homepage and form. [Homepage and login walkthrough](docs/03-homepage-and-login.md)
 
 **Make database changes repeatable.** Commit migrations with the owning service. Coordinate migration order with the database owner. Agree on the fields used for search and matching before branching off related tasks. Use fictional demo data and local configuration for credentials.
 
@@ -245,7 +247,7 @@ Use the same revision of this file across the team. An AI answer can help a memb
 
 | When | Team checkpoint |
 |---|---|
-| **Kickoff** | Confirm the scope and service split with the supervisor, fill in the nine owners, and agree on the first API examples. Record the chosen JDK, Node.js and SQL Server versions and the local setup commands in the repo once the project skeleton runs. |
+| **Kickoff** | Confirm the scope and service split with the supervisor, fill in the nine owners, and agree on the first API examples. Record the chosen JDK, Node.js and MySQL Server versions and the local setup commands in the repo once the project skeleton runs. |
 | **Days 1–3** | Design login and homepage in parallel. Set up the Reports schema and APIs, then connect sign-in with a demo account, photo upload, found reporting, and the feed. Check that a saved report survives refresh. |
 | **Days 4–7** | Finish registration, lost reporting, My Reports, and filters. Connect Matching to Reports and verify a known lost and found pair. |
 | **Days 8–10** | Connect contact requests, consent, and handover. Run the recovery flow as two different students and confirm the linked reports close correctly. |

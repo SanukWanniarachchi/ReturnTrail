@@ -10,9 +10,9 @@ flowchart LR
     M -->|"Read candidate reports"| R
     H -->|"Read the selected match"| M
     H -->|"Close linked reports after handover"| R
-    R --> RD[("Reports SQL Server database")]
-    M --> MD[("Matching SQL Server database")]
-    H --> HD[("Recovery SQL Server database")]
+    R --> RD[("Reports MySQL Server database")]
+    M --> MD[("Matching MySQL Server database")]
+    H --> HD[("Recovery MySQL Server database")]
 ```
 
 ## What each layer owns
@@ -21,9 +21,9 @@ flowchart LR
 |---|---|---|
 | React frontend | Display screens, send requests, and show loading, empty, success, and error states. | Send the form to the Reports API and refresh the homepage feed after it saves. |
 | Java and Spring Boot | Validate requests, enforce access rules, apply business logic, and return JSON. | Validate the report, associate it with the signed-in account, save it, and return its ID and public fields. |
-| Microsoft SQL Server | Store records with constraints and indexes. Change the schema through committed migrations. | Store the report in the Reports service database so the feed can retrieve it later. |
+| MySQL Server | Store records with constraints and indexes. Write migrations in MySQL syntax and apply them with Flyway. | Store the report in the Reports service database so the feed can retrieve it later. |
 
-Each Spring Boot service has a controller, a service layer, and a repository. The proposed local setup uses one Microsoft SQL Server instance with three separate databases. Each service owns its database and migrations. Service-to-service data exchange goes through REST.
+Each Spring Boot service has a controller, a service layer, and a repository. The proposed local setup uses one MySQL Server instance with three separate databases. Each service owns its database and migrations. Service-to-service data exchange goes through REST.
 
 ## Proposed service boundaries
 
@@ -39,7 +39,7 @@ Account management lives inside the Reports service in this proposed three-servi
 
 Use the [master README](../README.md#shared-contract) for field names, types, required fields, allowed values, and errors. Update the contract in the same pull request as any agreed API change. See the [Homepage and login integration guide](03-homepage-and-login.md) for the screen handoff.
 
-| Concept | JSON and Java | Microsoft SQL Server | Example |
+| Concept | JSON and Java | MySQL Server | Example |
 |---|---|---|---|
 | Item name | `itemName` | `item_name` | `"Black earbuds"` |
 | Report type | `reportType` | `report_type` | `"LOST"` or `"FOUND"` |
