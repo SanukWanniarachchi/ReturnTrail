@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ReturnTrail | Property Desk preview</title>
+</head>
+<body>
+<div id="property-desk-refinement" aria-label="Property Desk homepage design options">
+    <div class="viz-controls" aria-label="Compare homepage options">
+      <label class="form-label">Navigation finish
+        <select class="form-select" id="property-desk-finish">
+          <option value="mint">Mint frosted glass</option>
+          <option value="clear">Clear glass</option>
+          <option value="navy">Navy tinted glass</option>
+        </select>
+      </label>
+      <label class="form-label">Hero headline
+        <select class="form-select" id="property-desk-headline">
+          <option value="campus">Lost something on campus?</option>
+          <option value="missing">Find what went missing.</option>
+          <option value="report">Report it. Find it.</option>
+        </select>
+      </label>
+    </div>
+    <main class="homepage desk" id="property-desk-home" aria-label="Property Desk homepage">
+      <header class="app-header">
+        <div class="brand"><span class="brand-icon"><i data-lucide="scan-search" aria-hidden="true"></i></span><span>Lost &amp; Found<small>NSBM Campus</small></span></div>
+        <nav class="top-nav" aria-label="Main navigation">
+          <a href="#property-desk-refinement" aria-current="page">Home</a>
+          <a href="#property-desk-feed">Browse</a>
+          <a href="#property-desk-feed" data-mine>My reports</a>
+        </nav>
+        <button type="button" class="mode" aria-label="Appearance: system. Switch to light."><i data-lucide="moon-star" aria-hidden="true"></i></button>
+      </header>
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="campus">NSBM campus</p>
+          <h1><span data-headline="campus">Lost something on campus?</span><span data-headline="missing">Find what went missing.</span><span data-headline="report">Report it. Find it.</span></h1>
+          <p class="intro">Report a lost or found item, or search campus reports.</p>
+          <div class="report-actions">
+            <button type="button" class="act" data-kind="lost"><i data-lucide="search" aria-hidden="true"></i> I lost something</button>
+            <button type="button" class="act" data-kind="found"><i data-lucide="camera" aria-hidden="true"></i> I found something</button>
+          </div>
+        </div>
+        <div class="hero-art" role="img" aria-label="A navy lost property cabinet with mint and ice blue cubbies">
+          <div class="cabinet" aria-hidden="true"><div>LOST PROPERTY</div><span><i data-lucide="headphones"></i></span><span><i data-lucide="key-round"></i></span><span><i data-lucide="umbrella"></i></span><span><i data-lucide="backpack"></i></span></div>
+        </div>
+      </div>
+      <section class="feed" id="property-desk-feed" aria-labelledby="property-desk-feed-title">
+        <h3 id="property-desk-feed-title">Campus reports</h3>
+        <div class="feed-controls">
+          <label class="search-box"><i data-lucide="search" aria-hidden="true"></i><input type="search" aria-label="Search campus reports" placeholder="Search items or locations"></label>
+          <div class="filters" role="group" aria-label="Report type">
+            <button type="button" data-filter="All" aria-pressed="true">All</button>
+            <button type="button" data-filter="Lost" aria-pressed="false">Lost</button>
+            <button type="button" data-filter="Found" aria-pressed="false">Found</button>
+          </div>
+        </div>
+        <div class="reports" aria-live="polite">
+          <article class="report" data-report-kind="Found"><small data-status="Found">Found</small><strong>Black earbuds</strong><small>Student Centre</small></article>
+          <article class="report" data-report-kind="Lost"><small data-status="Lost">Lost</small><strong>Silver laptop</strong><small>Main Library</small></article>
+          <article class="report" data-report-kind="Found"><small data-status="Found">Found</small><strong>Blue umbrella</strong><small>Cafeteria</small></article>
+          <article class="report" data-report-kind="Lost"><small data-status="Lost">Lost</small><strong>Black backpack</strong><small>Engineering Block</small></article>
+          <article class="report" data-report-kind="Found"><small data-status="Found">Found</small><strong>Key ring</strong><small>Sports Complex</small></article>
+          <article class="report" data-report-kind="Lost"><small data-status="Lost">Lost</small><strong>Green water bottle</strong><small>Lecture Hall 2</small></article>
+          <p data-empty hidden>No matching reports.</p>
+        </div>
+      </section>
+      <dialog aria-labelledby="property-desk-report-title">
+        <div>
+          <h3 id="property-desk-report-title">Report an item</h3>
+          <label>Item name <input type="text"></label>
+          <label>Campus location <input type="text"></label>
+          <button type="button">Close preview</button>
+        </div>
+      </dialog>
+    </main>
+</div>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&family=DM+Sans:wght@400;500;600;700&display=swap');
+  #property-desk-refinement > .viz-controls { margin-bottom:12px; }
+  #property-desk-refinement .homepage {
+    --ink:light-dark(#122c3e,#e7f1ef); --dim:light-dark(#4a6269,#acbfbc);
+    --base:light-dark(#f2f7f4,#172521); --panel:light-dark(#fbfdfa,#22332f);
+    --border:light-dark(#d6e2dc,#3b5047); --hero:light-dark(#e2efdf,#263e35);
+    --button:light-dark(#153a50,#bce7d8); --button-text:light-dark(#fff,#172f2b);
+    --lost:light-dark(#7b4b16,#ffd09b); --found:light-dark(#18624d,#a7dcca);
+    --display:'Barlow Condensed','Arial Narrow',sans-serif; --body:'DM Sans',sans-serif;
+    --hero-radius:24px; --hero-pad:clamp(20px,4cqi,44px);
+    --nav-tint:light-dark(#dff0e5b5,#254a41c9); --nav-ink:var(--ink); --nav-dim:var(--dim); --nav-blur:14px;
+    container:homepage / inline-size;
+    background:radial-gradient(ellipse 48% 20% at 78% 0%,light-dark(#b3dbe8,#284d61),transparent),
+      radial-gradient(ellipse 60% 20% at 24% 0%,light-dark(#bee1cc,#335c4d),transparent),var(--base);
+    color:var(--ink);
+    font:500 14px/1.45 var(--body); margin:0; overflow:hidden;
+  }
+  #property-desk-refinement .homepage[data-mode="light"] { color-scheme:light; }
+  #property-desk-refinement .homepage[data-mode="dark"] { color-scheme:dark; }
+  #property-desk-refinement:has(#property-desk-finish option[value="clear"]:checked) .homepage { --nav-tint:light-dark(#ffffffe0,#1a272bba); }
+  #property-desk-refinement:has(#property-desk-finish option[value="navy"]:checked) .homepage { --nav-tint:light-dark(#193852ed,#102a3dec); --nav-ink:#ecf9f6; --nav-dim:#c4d9df; }
+  #property-desk-refinement [data-headline]:not([data-headline="campus"]) { display:none; }
+  #property-desk-refinement:has(#property-desk-headline option:not([value="campus"]):checked) [data-headline="campus"] { display:none; }
+  #property-desk-refinement:has(#property-desk-headline option[value="missing"]:checked) [data-headline="missing"],
+  #property-desk-refinement:has(#property-desk-headline option[value="report"]:checked) [data-headline="report"] { display:inline; }
+  #property-desk-refinement .app-header {
+    background:var(--nav-tint); color:var(--nav-ink); backdrop-filter:blur(var(--nav-blur));
+    border:1px solid light-dark(#ffffffb5,#8ab2ac4d); border-radius:16px;
+    box-shadow:0 3px 14px light-dark(#29556813,#14242160); margin:12px 3.3% 0; padding:9px 14px;
+    min-height:66px; display:flex; align-items:center; justify-content:space-between; gap:12px; box-sizing:border-box;
+  }
+  #property-desk-refinement .brand { display:flex; align-items:center; gap:9px; font-weight:700; }
+  #property-desk-refinement .brand-icon { display:grid; place-items:center; width:34px; height:34px; border-radius:10px; background:var(--button); color:var(--button-text); }
+  #property-desk-refinement .brand small { display:block; color:var(--nav-dim); font-size:11px; font-weight:500; }
+  #property-desk-refinement .top-nav { display:flex; gap:clamp(8px,2cqi,24px); align-items:center; }
+  #property-desk-refinement .top-nav a { color:inherit; text-decoration:none; font-weight:600; padding:6px 2px; }
+  #property-desk-refinement .top-nav a[aria-current] { text-decoration:underline; text-underline-offset:5px; }
+  #property-desk-refinement button, #property-desk-refinement input { font:inherit; color:inherit; }
+  #property-desk-refinement button { background:var(--panel); border:1px solid var(--border); }
+  #property-desk-refinement .mode { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; flex:none; background:color-mix(in srgb,currentColor 8%,transparent); border-color:color-mix(in srgb,currentColor 22%,transparent); }
+  #property-desk-refinement .hero {
+    position:relative; box-sizing:border-box; min-height:365px; isolation:isolate; margin:20px 3.3% 0;
+    display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); align-items:center;
+    padding:var(--hero-pad); gap:20px; overflow:hidden; border-radius:var(--hero-radius); background:var(--hero);
+  }
+  #property-desk-refinement .hero-copy { position:relative; z-index:1; }
+  #property-desk-refinement .campus { margin:0 0 8px; color:var(--dim); font-weight:700; }
+  #property-desk-refinement .hero h1 { color:inherit; margin:0; max-width:13ch; font:800 clamp(44px,7.3cqi,82px)/.92 var(--display); letter-spacing:-.025em; text-wrap:balance; }
+  #property-desk-refinement .intro { margin:14px 0 18px; color:var(--dim); font-size:15px; max-width:36ch; }
+  #property-desk-refinement .report-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  #property-desk-refinement .act {
+    display:inline-flex; align-items:center; gap:7px; padding:10px 12px; min-height:42px;
+    border:1px solid var(--border); box-sizing:border-box; border-radius:12px; font-weight:700;
+  }
+  #property-desk-refinement .act:first-child { background:var(--button); color:var(--button-text); border-color:var(--button); }
+  #property-desk-refinement .hero-art { position:relative; display:grid; place-items:center; min-width:0; min-height:220px; }
+  #property-desk-refinement .hero-art svg { width:46px !important; height:46px !important; stroke-width:1.6; }
+  #property-desk-refinement .feed { min-height:196px; padding:19px 3.3% 20px; box-sizing:border-box; }
+  #property-desk-refinement .feed h3 { font:700 22px/1.1 var(--body); color:inherit; margin:0 0 10px; letter-spacing:-.02em; }
+  #property-desk-refinement .feed-controls { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  #property-desk-refinement .search-box {
+    background:var(--panel); display:flex; align-items:center; color:var(--dim); gap:8px;
+    border:1px solid var(--border); border-radius:9px; padding:0 9px; min-height:40px; flex:1 1 170px;
+  }
+  #property-desk-refinement .search-box input { background:transparent; border:0; min-width:0; width:100%; padding:6px 0; }
+  #property-desk-refinement .search-box input::placeholder { color:var(--dim); }
+  #property-desk-refinement .filters { display:flex; gap:3px; align-items:center; }
+  #property-desk-refinement .filters button { border-radius:8px; min-height:36px; padding:4px 11px; }
+  #property-desk-refinement .filters [aria-pressed=true] { background:var(--button); color:var(--button-text); border-color:var(--button); }
+  #property-desk-refinement .reports { margin-top:10px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  #property-desk-refinement .report { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:9px 10px; }
+  #property-desk-refinement .report strong { display:block; }
+  #property-desk-refinement .report small { display:block; color:var(--dim); font-size:11px; }
+  #property-desk-refinement .report [data-status] { color:var(--found); font-weight:700; }
+  #property-desk-refinement .report [data-status="Lost"] { color:var(--lost); }
+  #property-desk-refinement [hidden] { display:none !important; }
+
+  #property-desk-refinement .desk .hero { background:linear-gradient(125deg,var(--hero) 46%,light-dark(#d8e8eb,#2b4450)); }
+  #property-desk-refinement .cabinet {
+    width:min(74%,240px); display:grid; grid-template-columns:1fr 1fr; gap:6px;
+    padding:10px; box-sizing:border-box; border-radius:12px; transform:rotate(6deg);
+    color:#15334a; background:#305775; box-shadow:9px 10px #1d3b51,14px 19px 20px #17304540;
+  }
+  #property-desk-refinement .cabinet div { grid-column:1/-1; text-align:center; font:800 20px/1.2 var(--display); letter-spacing:.08em; padding:4px; background:#d5ebd7; border-radius:4px; }
+  #property-desk-refinement .cabinet span { display:grid; place-items:center; min-height:62px; border-radius:4px; background:#c5e2d1; }
+  #property-desk-refinement .cabinet span:nth-child(3), #property-desk-refinement .cabinet span:nth-child(4) { background:#cee4eb; }
+
+  #property-desk-refinement dialog { max-width:min(70%,340px); border:1px solid var(--border); border-radius:14px; padding:20px; background:var(--panel); color:var(--ink); }
+  #property-desk-refinement dialog::backdrop { background:#13272c65; }
+  #property-desk-refinement dialog h3 { margin:0 0 10px; font:700 20px/1.2 var(--body); color:inherit; }
+  #property-desk-refinement dialog label { display:grid; gap:4px; margin:8px 0; }
+  #property-desk-refinement dialog input, #property-desk-refinement dialog button { padding:7px; border-radius:7px; border:1px solid var(--border); background:var(--base); }
+  @container homepage (max-width:610px) {
+    #property-desk-refinement .hero { min-height:425px; grid-template-columns:1fr; gap:8px; align-content:center; }
+    #property-desk-refinement .hero-art { min-height:165px; }
+    #property-desk-refinement .desk .cabinet { width:158px; }
+    #property-desk-refinement .cabinet span { min-height:43px; }
+    #property-desk-refinement .cabinet span svg { width:32px !important; height:32px !important; }
+  }
+  @container homepage (max-width:420px) {
+    #property-desk-refinement .app-header { flex-wrap:wrap; justify-content:space-between; gap:8px; }
+    #property-desk-refinement .top-nav { order:3; width:100%; justify-content:space-between; }
+    #property-desk-refinement .hero { min-height:440px; margin-top:10px; }
+    #property-desk-refinement .reports { grid-template-columns:1fr; min-height:226px; }
+    #property-desk-refinement .report { padding:7px 10px; }
+    #property-desk-refinement .search-box input { font-size:16px; }
+  }
+  @media (pointer:coarse) {
+    #property-desk-refinement .mode, #property-desk-refinement .top-nav a, #property-desk-refinement .filters button { min-height:44px; box-sizing:border-box; }
+  }
+</style>
+<script>
+  (() => {
+    const home = document.getElementById('property-desk-home');
+    if (!home) return;
+
+    const search = home.querySelector('input[type="search"]');
+    const filters = Array.from(home.querySelectorAll('[data-filter]'));
+    const reports = Array.from(home.querySelectorAll('[data-report-kind]'));
+    const empty = home.querySelector('[data-empty]');
+    const feedTitle = home.querySelector('#property-desk-feed-title');
+    const navLinks = home.querySelectorAll('.top-nav a');
+    let filter = 'All';
+    let ownReports = false;
+
+    function filterReports() {
+      const query = search.value.trim().toLowerCase();
+      let visible = 0;
+      for (const report of reports) {
+        const matchesType = filter === 'All' || report.dataset.reportKind === filter;
+        report.hidden = ownReports || !matchesType || !report.textContent.toLowerCase().includes(query);
+        if (!report.hidden) visible++;
+      }
+      empty.hidden = visible > 0;
+      empty.textContent = ownReports ? 'No reports in this preview.' : 'No matching reports.';
+    }
+
+    search.addEventListener('input', filterReports);
+    for (const button of filters) {
+      button.addEventListener('click', () => {
+        filter = button.dataset.filter;
+        for (const choice of filters) choice.setAttribute('aria-pressed', String(choice === button));
+        filterReports();
+      });
+    }
+    for (const link of navLinks) {
+      link.addEventListener('click', () => {
+        ownReports = link.hasAttribute('data-mine');
+        feedTitle.textContent = ownReports ? 'My reports' : 'Campus reports';
+        for (const item of navLinks) item.removeAttribute('aria-current');
+        link.setAttribute('aria-current', 'page');
+        filterReports();
+      });
+    }
+
+    const toggle = home.querySelector('.mode');
+    const modes = ['system', 'light', 'dark'];
+    let mode = 0;
+    toggle.addEventListener('click', () => {
+      mode = (mode + 1) % modes.length;
+      home.dataset.mode = modes[mode];
+      toggle.setAttribute('aria-label', `Appearance: ${modes[mode]}. Switch to ${modes[(mode + 1) % modes.length]}.`);
+    });
+
+    const dialog = home.querySelector('dialog');
+    dialog.querySelector('button').addEventListener('click', () => dialog.close());
+    for (const action of home.querySelectorAll('[data-kind]')) {
+      action.addEventListener('click', () => {
+        dialog.querySelector('h3').textContent = `Report a ${action.dataset.kind} item`;
+        for (const input of dialog.querySelectorAll('input')) input.value = '';
+        dialog.showModal();
+      });
+    }
+  })();
+</script>
+
+<link rel="stylesheet" href="preview.css">
+<script src="lucide.min.js"></script>
+<script>lucide.createIcons({attrs: {width: 18, height: 18}});</script>
+</body>
+</html>
