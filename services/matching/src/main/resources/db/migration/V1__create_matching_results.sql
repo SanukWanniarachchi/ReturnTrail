@@ -28,7 +28,10 @@ CREATE TABLE matching_results (
         CHECK (final_score BETWEEN 0 AND 100),
 
     CONSTRAINT ck_matching_level
-        CHECK (match_level IN ('HIGH', 'MEDIUM', 'LOW', 'WEAK'))
+        CHECK (match_level IN ('HIGH', 'MEDIUM', 'LOW', 'WEAK')),
+
+    INDEX idx_matching_lost_report (lost_report_id),
+    INDEX idx_matching_found_report (found_report_id)
 
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
