@@ -1,141 +1,54 @@
-import { useState } from "react";
-import "../App.css";
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import Shell from '../components/Shell'
+import Icon from '../components/Icon'
+import PasswordField from '../components/PasswordField'
+import { loginUser } from '../auth'
 
-export default function Login({ onNavigate }) {
-  const [studentId, setStudentId] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+const tiles = [
+    { icon: 'search', label: 'Search Matches' },
+    { icon: 'shield', label: 'Verify Items' },
+    { icon: 'users', label: 'Recover Together' },
+]
 
-  function handleSubmit(e) {
-    e.preventDefault();
+export default function Login() {
+    const [msg, setMsg] = useState({ text: '', ok: false })
 
-    if (!studentId.trim() || !password) {
-      alert("Please enter your Student ID and password.");
-      return;
+    function onSubmit(e) {
+    e.preventDefault()
+    const f = new FormData(e.target)
+    const r = loginUser(f.get('studentId'), f.get('password'))
+    setMsg({ ok: r.ok, text: r.ok ? `Welcome back, ${r.name}!` : r.error })
+    // TODO: navigate('/dashboard') when you build it
     }
 
-    alert("Login form submitted! Backend authentication will be connected later.");
-  }
+    return (
+    <Shell
+        heading={<>Lost Something?<br /><b>Found</b> Something?</>}
+        sub="A smarter way to reconnect with your lost belongings at NSBM."
+        tiles={tiles}
+        onSubmit={onSubmit}
+    >
+        <div className="badge"><Icon n="logo" className="" /></div>
+            <h2>NSBM ReturnTrail</h2>
+        <div className="divider">Sign in to continue</div>
 
-  return (
-    <main className="auth-page">
-      <section className="hero-section">
-        <div className="brand">
-          <div className="brand-icon">📦</div>
-          <span>NSBM ReturnTrail</span>
+    <label className="field">
+        <Icon n="user" />
+        <input name="studentId" placeholder="NSBM Student ID" autoComplete="username" required />
+    </label>
+    <PasswordField name="password" placeholder="Password" autoComplete="current-password" />
+
+        <div className="row">
+            <label><input type="checkbox" defaultChecked />Remember Me</label>
+            <a href="#">Forgot Password?</a>
         </div>
 
-        <div className="hero-content">
-          <h1>
-            Lost Something?
-            <br />
-            <span>Found</span> Something?
-          </h1>
-
-          <p>
-            A smarter way to reconnect with
-            <br className="desktop-break" />
-            your lost belongings at NSBM.
-          </p>
-        </div>
-
-        <div className="features">
-          <div className="feature-card">
-            <span>⌕</span>
-            <strong>Search Matches</strong>
-          </div>
-
-          <div className="feature-card">
-            <span>🛡</span>
-            <strong>Verify Items</strong>
-          </div>
-
-          <div className="feature-card">
-            <span>♧</span>
-            <strong>Recover Together</strong>
-          </div>
-        </div>
-      </section>
-
-      <section className="form-section">
-        <div className="login-card">
-          <div className="login-logo">📦</div>
-
-          <h2>NSBM ReturnTrail</h2>
-          <p className="form-subtitle">Sign in to continue</p>
-
-          <form onSubmit={handleSubmit}>
-            <label className="input-field">
-              <span>♙</span>
-              <input
-                type="text"
-                placeholder="NSBM Student ID"
-                value={studentId}
-                onChange={(e) => setStudentId(e.target.value)}
-                required
-              />
-            </label>
-
-            <label className="input-field">
-              <span>♙</span>
-              <input
-                type={showPassword ? "text" : "password"}
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              <button
-                type="button"
-                className="visibility-button"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label="Toggle password visibility"
-              >
-                {showPassword ? "Hide" : "Show"}
-              </button>
-            </label>
-
-            <div className="form-options">
-              <label className="remember-option">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                />
-                Remember Me
-              </label>
-
-              <button
-                type="button"
-                className="forgot-button"
-                onClick={() => alert("Password recovery will be added later.")}
-              >
-                Forgot Password?
-              </button>
-            </div>
-
-            <button type="submit" className="primary-button">
-              Login <span>→</span>
-            </button>
-          </form>
-
-          <div className="or-divider">
-            <span></span>
-            or
-            <span></span>
-          </div>
-
-          <button
-            className="secondary-button"
-            onClick={() => onNavigate?.("register")}
-          >
-            ♙+ Create New Account
-          </button>
-
-          <p className="security-note">♢ Your data is secure with NSBM</p>
-        </div>
-      </section>
-    </main>
-  );
+        <button className="btn primary" type="submit">Login <Icon n="arrow" /></button>
+            <div className={`msg ${msg.ok ? 'ok' : 'err'}`} role="status">{msg.text}</div>
+            <div className="divider">or</div>
+            <Link className="btn ghost" to="/register"><Icon n="user-plus" />Create New Account</Link>
+        <div className="note"><Icon n="shield" />Your data is secure with NSBM</div>
+    </Shell>
+    )
 }
