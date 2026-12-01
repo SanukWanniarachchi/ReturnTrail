@@ -30,7 +30,13 @@ CREATE TABLE recovery_requests (
         CHECK (status IN ('REQUESTED', 'VERIFIED', 'DECLINED', 'RETURNED')),
 
     CONSTRAINT ck_recovery_contact_shared
-        CHECK (contact_shared IN (0, 1))
+        CHECK (contact_shared IN (0, 1)),
+
+    INDEX idx_recovery_match (match_id),
+    INDEX idx_recovery_lost_report (lost_report_id),
+    INDEX idx_recovery_found_report (found_report_id),
+    INDEX idx_recovery_lost_owner (lost_owner_id),
+    INDEX idx_recovery_found_owner (found_owner_id)
 
 ) ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
