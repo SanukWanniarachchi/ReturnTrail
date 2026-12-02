@@ -11,14 +11,17 @@
   const reports = [...feed.querySelectorAll('[data-report-kind]')]
   const emptyFeed = feed.querySelector('[data-empty]')
   const reportPreview = document.getElementById('report-preview')
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
   let filter = 'All'
+  let pageAnimation
 
   function updateHeader() {
     dashboard.toggleAttribute('data-pinned', header.getBoundingClientRect().top <= 11)
   }
 
-  function showPage() {
-    const active = navigation.find(link => link.hash === location.hash) ?? navigation[0]
+  function showPage(animate = false) {
+    const destination = location.hash === '#property-desk-feed' ? '#browse' : location.hash
+    const active = navigation.find(link => link.hash === destination) ?? navigation[0]
     const route = active.hash
     const isProfile = route === '#profile'
     const isMyReports = route === '#my-reports'
@@ -32,10 +35,22 @@
     hero.hidden = isProfile || isMyReports
     feed.hidden = isProfile || isMyReports
 
-    if (route === '#property-desk-feed') {
-      feed.scrollIntoView({ block: 'start' })
+    const isBrowse = route === '#browse'
+    const section = isBrowse ? feed : isProfile ? profile : isMyReports ? myReports : hero
+    const motionEnabled = animate && !reduceMotion.matches
+    pageAnimation?.cancel()
+    if (animate) section.querySelector('h1, h3').focus({ preventScroll: true })
+
+    if (isBrowse) {
+      feed.scrollIntoView({ block: 'start', behavior: motionEnabled ? 'smooth' : 'instant' })
     } else {
       window.scrollTo({ top: 0, behavior: 'instant' })
+      if (motionEnabled) {
+        pageAnimation = section.animate(
+          [{ opacity: .45, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }],
+          { duration: 230, easing: 'ease-out' },
+        )
+      }
     }
     updateHeader()
   }
@@ -75,14 +90,16 @@
   }
   reportPreview.querySelector('button').addEventListener('click', () => reportPreview.close())
 
-  for (const link of navigation) {
-    link.addEventListener('click', (event) => {
-      if (link.hash !== location.hash) return
-      event.preventDefault()
-      showPage()
-    })
-  }
-  window.addEventListener('hashchange', showPage)
+  dashboard.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href^="#"]')
+    if (!link || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (!navigation.some(item => item.hash === link.hash)) return
+
+    event.preventDefault()
+    if (location.hash !== link.hash) history.pushState(null, '', link.hash)
+    showPage(true)
+  })
+  window.addEventListener('hashchange', () => showPage(true))
   window.addEventListener('scroll', updateHeader, { passive: true })
   window.addEventListener('resize', updateHeader)
   lucide.createIcons({ attrs: { width: 18, height: 18 } })
