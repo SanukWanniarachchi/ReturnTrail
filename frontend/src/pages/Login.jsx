@@ -41,7 +41,7 @@ export default function Login() {
 
         <div className="row">
             <label><input type="checkbox" defaultChecked />Remember Me</label>
-            <a href="#">Forgot Password?</a>
+            <Link to="/forgot-password" className="forgot">Forgot Password?</Link>
         </div>
 
         <button className="btn primary" type="submit">Login <Icon n="arrow" /></button>

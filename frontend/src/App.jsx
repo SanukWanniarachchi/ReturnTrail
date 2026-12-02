@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import ForgotPassword from './pages/ForgotPassword'
 import Icon from './components/Icon'
 
 export default function App() {
@@ -18,6 +19,15 @@ export default function App() {
 
   return (
     <>
+      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+        <defs>
+          <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#39e61a" />
+            <stop offset="1" stopColor="#1d6bff" />
+          </linearGradient>
+        </defs>
+      </svg>
+
       <button
         className="theme"
         type="button"
@@ -30,6 +40,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
       </Routes>
     </>
   )
