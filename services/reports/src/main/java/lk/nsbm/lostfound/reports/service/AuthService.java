@@ -11,16 +11,20 @@ import lk.nsbm.lostfound.reports.repository.UserRepository;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import lk.nsbm.lostfound.reports.config.JwtService;
 
 @Service
 public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     public AuthService(UserRepository userRepository,
-                       PasswordEncoder passwordEncoder) {
+                       PasswordEncoder passwordEncoder,
+                       JwtService jwtService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
     private void validateStudentId(String studentId) {
         if (studentId == null || !studentId.matches("^\\d{5}$")) {
@@ -83,6 +87,30 @@ public class AuthService {
         return new RegisterResponse(
                 savedUser.getId(),
                 savedUser.getDisplayName()
+        );
+    }
+
+    public LoginResponse loginUser(LoginRequest request) {
+
+        User user = userRepository
+                .findByStudentId(request.getStudentId())
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Invalid student ID or password"));
+
+        if (!passwordEncoder.matches(
+                request.getPassword(),
+                user.getPasswordHash())) {
+
+            throw new IllegalArgumentException("Invalid student ID or password");
+        }
+
+        return new LoginResponse(
+                jwtService.generateToken(user),
+                "Bearer",
+                new LoginResponse.UserInfo(
+                        user.getId(),
+                        user.getDisplayName()
+                )
         );
     }
 }
