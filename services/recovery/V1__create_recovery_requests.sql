@@ -1,6 +1,6 @@
 
 CREATE TABLE recovery_requests (
-    id CHAR(36) NOT NULL,
+    recovery_id CHAR(36) NOT NULL,
     match_id CHAR(36) NOT NULL,
 
     lost_report_id CHAR(36) NOT NULL,
@@ -21,7 +21,7 @@ CREATE TABLE recovery_requests (
         ON UPDATE CURRENT_TIMESTAMP(6),
 
     CONSTRAINT pk_recovery_requests
-        PRIMARY KEY (id),
+        PRIMARY KEY (recovery_id),
 
     CONSTRAINT uq_recovery_match
         UNIQUE (match_id),
@@ -32,7 +32,6 @@ CREATE TABLE recovery_requests (
     CONSTRAINT ck_recovery_contact_shared
         CHECK (contact_shared IN (0, 1)),
 
-    INDEX idx_recovery_match (match_id),
     INDEX idx_recovery_lost_report (lost_report_id),
     INDEX idx_recovery_found_report (found_report_id),
     INDEX idx_recovery_lost_owner (lost_owner_id),
