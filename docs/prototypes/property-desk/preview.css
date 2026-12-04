@@ -955,6 +955,29 @@ body::before {
   mix-blend-mode: soft-light;
   opacity: light-dark(.43,.54);
 }
+html[data-appearance="light"] body {
+  --page-canvas: #dfe5f2;
+  --canvas-layers: var(--light-canvas-wash);
+}
+
+html {
+  --light-canvas-wash:
+    radial-gradient(ellipse 92% 92% at 12% -22%, #b5bee3, transparent 85%),
+    radial-gradient(ellipse 91% 76% at 108% 84%, #b4d8da, transparent 88%),
+    radial-gradient(ellipse 72% 68% at 12% 103%, #c7ddeb, transparent 86%);
+}
+
+html[data-appearance="light"] body::before { opacity: .72; }
+
+@media (prefers-color-scheme: light) {
+  html:not([data-appearance]) body {
+    --page-canvas: #dfe5f2;
+    --canvas-layers: var(--light-canvas-wash);
+  }
+
+  html:not([data-appearance]) body::before { opacity: .72; }
+}
+
 @media (min-width: 850px) {
   #property-desk-refinement .homepage #property-desk-feed {
     display: grid;
