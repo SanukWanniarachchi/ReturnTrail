@@ -3,6 +3,10 @@ package lk.nsbm.lostfound.reports.report;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 @Service
 public class ReportPersistenceService {
 
@@ -34,7 +38,48 @@ public class ReportPersistenceService {
     }
 
     @Transactional
+    public Report createReport(Report report, List<String> photoIds, String ownerId) {
+        if (photoIds == null || new HashSet<>(photoIds).size() != photoIds.size()) {
+            throw new IllegalArgumentException("Photo IDs must be provided once each.");
+        }
+
+        if (!photoIds.isEmpty()) {
+            List<ReportPhoto> photos = reportPhotoRepository.lockAllByIds(photoIds);
+            if (photos.size() != photoIds.size()) {
+                throw new MissingReportPhotosException();
+            }
+
+            for (ReportPhoto photo : photos) {
+                if (!ownerId.equals(photo.getUploaderId())) {
+                    throw new PhotoOwnershipException();
+                }
+                if (photo.getReport() != null) {
+                    throw new ReportPhotoAlreadyAttachedException();
+                }
+            }
+
+            Set<String> requestedIds = new HashSet<>(photoIds);
+            for (ReportPhoto photo : photos) {
+                if (requestedIds.remove(photo.getId())) {
+                    report.addPhoto(photo);
+                }
+            }
+        }
+
+        return reportRepository.save(report);
+    }
+
+    @Transactional
     public ReportPhoto savePhoto(ReportPhoto photo) {
         return reportPhotoRepository.save(photo);
+    }
+
+    public static class MissingReportPhotosException extends RuntimeException {
+    }
+
+    public static class PhotoOwnershipException extends RuntimeException {
+    }
+
+    public static class ReportPhotoAlreadyAttachedException extends RuntimeException {
     }
 }

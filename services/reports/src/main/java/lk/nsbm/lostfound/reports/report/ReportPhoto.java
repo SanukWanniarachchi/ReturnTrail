@@ -36,7 +36,11 @@ public class ReportPhoto {
     }
 
     public ReportPhoto(String uploaderId, String storageReference) {
-        this.id = UUID.randomUUID().toString();
+        this(UUID.randomUUID().toString(), uploaderId, storageReference);
+    }
+
+    public ReportPhoto(String id, String uploaderId, String storageReference) {
+        this.id = id;
         this.uploaderId = uploaderId;
         this.storageReference = storageReference;
         this.createdAt = Instant.now();

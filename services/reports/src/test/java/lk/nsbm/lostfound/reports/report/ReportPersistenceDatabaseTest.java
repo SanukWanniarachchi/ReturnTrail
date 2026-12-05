@@ -16,6 +16,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
@@ -60,13 +61,19 @@ class ReportPersistenceDatabaseTest {
                 "Test location", occurredAt, "Fictional persistence test item");
         ReportPhoto photo = new ReportPhoto(ownerId, "test-only/fictional-photo.jpg");
         report.addPhoto(photo);
+        ReportPhoto unattachedPhoto = new ReportPhoto(ownerId, "test-only/unattached-photo.jpg");
 
         Report savedReport = reportPersistenceService.save(report);
+        ReportPhoto savedUnattachedPhoto = reportPersistenceService.savePhoto(unattachedPhoto);
         entityManager.flush();
         entityManager.clear();
 
         Report loadedReport = reportPersistenceService.requireById(savedReport.getId());
         List<ReportPhoto> loadedPhotos = reportPhotoRepository.findAllByIdIn(List.of(photo.getId()));
+        List<ReportPhoto> photosFromService = reportPersistenceService.findPhotos(
+                List.of(photo.getId(), savedUnattachedPhoto.getId()));
+        List<ReportPhoto> unattachedPhotoFromRepository = reportPhotoRepository
+                .findAllByIdIn(List.of(savedUnattachedPhoto.getId()));
 
         assertEquals(36, savedReport.getId().length());
         assertEquals("Test earbuds", loadedReport.getItemName());
@@ -76,6 +83,9 @@ class ReportPersistenceDatabaseTest {
         assertEquals(1, loadedPhotos.size());
         assertEquals(ownerId, loadedPhotos.getFirst().getUploaderId());
         assertEquals(savedReport.getId(), loadedPhotos.getFirst().getReport().getId());
+        assertEquals(2, photosFromService.size());
+        assertEquals(1, unattachedPhotoFromRepository.size());
+        assertNull(unattachedPhotoFromRepository.getFirst().getReport());
         assertNotNull(loadedReport.getCreatedAt());
         assertTrue(reportRepository.existsById(savedReport.getId()));
     }

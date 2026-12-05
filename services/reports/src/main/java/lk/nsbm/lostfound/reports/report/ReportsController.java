@@ -1,8 +1,16 @@
 package lk.nsbm.lostfound.reports.report;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.security.Principal;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -15,110 +23,151 @@ import java.util.UUID;
 public class ReportsController {
 
     private static final Set<String> CATEGORIES = Set.of(
-            "ELECTRONICS",
-            "STUDENT_ID",
-            "CLOTHING",
-            "PERSONAL_ITEMS",
-            "OTHER"
-    );
+            "ELECTRONICS", "STUDENT_ID", "CLOTHING", "PERSONAL_ITEMS", "OTHER");
 
-    @PostMapping
-    public ResponseEntity<?> createReport(
-            @RequestBody CreateReportRequest request) {
+    private final ReportPersistenceService reportPersistenceService;
+    private final PhotoUploadService photoUploadService;
 
-        Map<String, String> fieldErrors = new HashMap<>();
+    public ReportsController(ReportPersistenceService reportPersistenceService,
+                             PhotoUploadService photoUploadService) {
+        this.reportPersistenceService = reportPersistenceService;
+        this.photoUploadService = photoUploadService;
+    }
 
-        // Validate item name
+    @PostMapping(path = "/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> uploadPhoto(@RequestParam("file") MultipartFile file,
+                                         Principal principal) {
+        String ownerId = authenticatedAccountId(principal);
+        if (ownerId == null) {
+            return unauthorized();
+        }
+
+        try {
+            ReportPhoto photo = photoUploadService.upload(file, ownerId);
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(new PhotoUploadResponse(photo.getId()));
+        } catch (PhotoStorageService.InvalidPhotoException exception) {
+            return validationError(Map.of("file", exception.getMessage()));
+        } catch (PhotoStorageService.PhotoTooLargeException exception) {
+            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                    .body(new ReportApiError("VALIDATION_ERROR", "Check the highlighted fields.",
+                            Map.of("file", exception.getMessage())));
+        } catch (PhotoStorageService.PhotoStorageException exception) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(new ReportApiError("PHOTO_STORAGE_UNAVAILABLE",
+                            "The image could not be stored. Please try again.", Map.of()));
+        }
+    }
+
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> createReport(@RequestBody CreateReportRequest request,
+                                          Principal principal) {
+        String ownerId = authenticatedAccountId(principal);
+        if (ownerId == null) {
+            return unauthorized();
+        }
+
+        Map<String, String> fieldErrors = validate(request);
+        if (!fieldErrors.isEmpty()) {
+            return validationError(fieldErrors);
+        }
+
+        Report report = new Report(ownerId, request.getItemName(), request.getReportType(),
+                request.getCategory(), request.getCampusLocation(), request.getOccurredAt(),
+                request.getDescription());
+
+        try {
+            Report savedReport = reportPersistenceService.createReport(
+                    report, request.getPhotoIds(), ownerId);
+            return ResponseEntity.status(HttpStatus.CREATED).body(ReportSummary.from(savedReport));
+        } catch (ReportPersistenceService.MissingReportPhotosException exception) {
+            return validationError(Map.of("photoIds", "One or more photo IDs were not found."));
+        } catch (ReportPersistenceService.PhotoOwnershipException exception) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(new ReportApiError("FORBIDDEN", "You can only attach photos you uploaded.", Map.of()));
+        } catch (ReportPersistenceService.ReportPhotoAlreadyAttachedException exception) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(new ReportApiError("CONFLICT", "A photo is already attached to a report.", Map.of()));
+        }
+    }
+
+    private Map<String, String> validate(CreateReportRequest request) {
+        Map<String, String> errors = new HashMap<>();
+        if (request == null) {
+            errors.put("request", "Report details are required.");
+            return errors;
+        }
+
         if (isBlank(request.getItemName())) {
-            fieldErrors.put("itemName",
-                    "Item name is required.");
+            errors.put("itemName", "Item name is required.");
+        } else if (request.getItemName().length() > 150) {
+            errors.put("itemName", "Item name must be 150 characters or fewer.");
         }
 
-        // Validate report type
         String reportType = request.getReportType();
-
-        if (!"LOST".equals(reportType)
-                && !"FOUND".equals(reportType)) {
-            fieldErrors.put("reportType",
-                    "Report type must be LOST or FOUND.");
+        if (!"LOST".equals(reportType) && !"FOUND".equals(reportType)) {
+            errors.put("reportType", "Report type must be LOST or FOUND.");
         }
 
-        // Validate category
-        if (request.getCategory() == null
-                || !CATEGORIES.contains(request.getCategory())) {
-            fieldErrors.put("category",
-                    "Select a valid category.");
+        if (request.getCategory() == null || !CATEGORIES.contains(request.getCategory())) {
+            errors.put("category", "Select a valid category.");
         }
 
-        // Validate campus location
         if (isBlank(request.getCampusLocation())) {
-            fieldErrors.put("campusLocation",
-                    "Campus location is required.");
+            errors.put("campusLocation", "Campus location is required.");
+        } else if (request.getCampusLocation().length() > 200) {
+            errors.put("campusLocation", "Campus location must be 200 characters or fewer.");
         }
 
-        // Validate date and time
         if (request.getOccurredAt() == null) {
-            fieldErrors.put("occurredAt",
-                    "Date and time are required.");
+            errors.put("occurredAt", "Date and time are required.");
         }
 
-        // Validate description
         if (isBlank(request.getDescription())) {
-            fieldErrors.put("description",
-                    "Description is required.");
+            errors.put("description", "Description is required.");
+        } else if (request.getDescription().length() > 2000) {
+            errors.put("description", "Description must be 2000 characters or fewer.");
         }
 
-        // Validate photo IDs
         List<String> photoIds = request.getPhotoIds();
-
         if (photoIds == null) {
-            fieldErrors.put("photoIds",
-                    "Provide a photo IDs array.");
+            errors.put("photoIds", "Provide a photo IDs array.");
         } else {
-
-            if ("FOUND".equals(reportType)
-                    && (photoIds.size() < 2
-                    || photoIds.size() > 3)) {
-
-                fieldErrors.put("photoIds",
-                        "Found reports require two or three photos.");
+            if ("FOUND".equals(reportType) && (photoIds.size() < 2 || photoIds.size() > 3)) {
+                errors.put("photoIds", "Found reports require two or three photos.");
             }
-
-            if (new HashSet<>(photoIds).size()
-                    != photoIds.size()) {
-
-                fieldErrors.put("photoIds",
-                        "Photo IDs must be distinct.");
+            if (new HashSet<>(photoIds).size() != photoIds.size()) {
+                errors.put("photoIds", "Photo IDs must be distinct.");
             }
-
             for (String photoId : photoIds) {
                 if (!isValidUuid(photoId)) {
-                    fieldErrors.put("photoIds",
-                            "Every photo ID must be a valid UUID.");
+                    errors.put("photoIds", "Every photo ID must be a valid UUID.");
                     break;
                 }
             }
         }
+        return errors;
+    }
 
-        // Return validation errors
-        if (!fieldErrors.isEmpty()) {
-            return ResponseEntity.badRequest().body(
-                    Map.of(
-                            "code", "VALIDATION_ERROR",
-                            "message", "Check the highlighted fields.",
-                            "fieldErrors", fieldErrors
-                    )
-            );
+    private String authenticatedAccountId(Principal principal) {
+        if (principal == null || isBlank(principal.getName())) {
+            return null;
         }
+        try {
+            return UUID.fromString(principal.getName()).toString();
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
+    }
 
-        // Temporary response for local validation testing.
-        // Database persistence and authentication are not implemented.
-        return ResponseEntity.ok(
-                Map.of(
-                        "message", "Report validation successful.",
-                        "validated", true
-                )
-        );
+    private ResponseEntity<ReportApiError> validationError(Map<String, String> fieldErrors) {
+        return ResponseEntity.badRequest()
+                .body(new ReportApiError("VALIDATION_ERROR", "Check the highlighted fields.", fieldErrors));
+    }
+
+    private ResponseEntity<ReportApiError> unauthorized() {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new ReportApiError("UNAUTHORIZED", "Sign in to continue.", Map.of()));
     }
 
     private boolean isBlank(String value) {
@@ -129,13 +178,10 @@ public class ReportsController {
         if (value == null) {
             return false;
         }
-
         try {
-            return UUID.fromString(value)
-                    .toString().equalsIgnoreCase(value);
+            return UUID.fromString(value).toString().equalsIgnoreCase(value);
         } catch (IllegalArgumentException exception) {
             return false;
         }
     }
 }
-

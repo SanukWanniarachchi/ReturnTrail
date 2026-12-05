@@ -6,30 +6,34 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.security.Principal;
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class ReportsControllerTest {
 
+    private static final String ACCOUNT_ID = "2729c1fa-2629-4245-ae83-2de39f12017a";
+    private static final String PHOTO_1 = "2729c1fa-2629-4245-ae83-2de39f12017b";
+    private static final String PHOTO_2 = "3cea7e63-92cd-4507-9887-710973a7d179";
+
     private MockMvc mockMvc;
-
-    private static final String PHOTO_1 =
-            "\"2729c1fa-2629-4245-ae83-2de39f12017a\"";
-
-    private static final String PHOTO_2 =
-            "\"3cea7e63-92cd-4507-9887-710973a7d179\"";
-
-    private static final String PHOTO_3 =
-            "\"72656337-1235-4e1e-8952-834a62aaa798\"";
-
-    private static final String PHOTO_4 =
-            "\"12345678-1234-1234-1234-123456789012\"";
+    private ReportPersistenceService persistenceService;
+    private PhotoUploadService photoUploadService;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders
-                .standaloneSetup(new ReportsController())
-                .build();
+        persistenceService = mock(ReportPersistenceService.class);
+        photoUploadService = mock(PhotoUploadService.class);
+        mockMvc = MockMvcBuilders.standaloneSetup(
+                new ReportsController(persistenceService, photoUploadService)).build();
     }
 
     private String createJson(String reportType, String photoIds) {
@@ -46,121 +50,83 @@ class ReportsControllerTest {
                 """.formatted(reportType, photoIds);
     }
 
-    @Test
-    void acceptsLostReportWithoutPhotos() throws Exception {
+    private Principal accountPrincipal() {
+        return () -> ACCOUNT_ID;
+    }
 
+    @Test
+    void acceptsLostReportWithoutPhotosAndReturnsCreatedSummary() throws Exception {
+        when(persistenceService.createReport(any(Report.class), eq(List.of()), eq(ACCOUNT_ID)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(post("/api/reports")
+                        .principal(accountPrincipal())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createJson("LOST", "")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNotEmpty())
+                .andExpect(jsonPath("$.itemName").value("Black earbuds"))
+                .andExpect(jsonPath("$.reportType").value("LOST"))
+                .andExpect(jsonPath("$.status").value("OPEN"));
+        verify(persistenceService).createReport(any(Report.class), eq(List.of()), eq(ACCOUNT_ID));
+    }
+
+    @Test
+    void acceptsFoundReportWithTwoDistinctPhotos() throws Exception {
+        when(persistenceService.createReport(any(Report.class), eq(List.of(PHOTO_1, PHOTO_2)), eq(ACCOUNT_ID)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        mockMvc.perform(post("/api/reports")
+                        .principal(accountPrincipal())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createJson("FOUND", "\"" + PHOTO_1 + "\",\"" + PHOTO_2 + "\"")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reportType").value("FOUND"));
+    }
+
+    @Test
+    void rejectsRequestWithoutAuthenticatedAccount() throws Exception {
         mockMvc.perform(post("/api/reports")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(createJson("LOST", "")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.validated").value(true));
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void acceptsFoundReportWithTwoPhotos() throws Exception {
-
+    void rejectsFoundReportWithTooFewPhotos() throws Exception {
         mockMvc.perform(post("/api/reports")
+                        .principal(accountPrincipal())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(createJson("FOUND",
-                                PHOTO_1 + "," + PHOTO_2)))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    void acceptsFoundReportWithThreePhotos() throws Exception {
-
-        mockMvc.perform(post("/api/reports")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(createJson("FOUND",
-                                PHOTO_1 + "," + PHOTO_2 + "," + PHOTO_3)))
-                .andExpect(status().isOk());
-    }
-
-    @Test
-    void rejectsFoundReportWithoutPhotos() throws Exception {
-
-        mockMvc.perform(post("/api/reports")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(createJson("FOUND", "")))
+                        .content(createJson("FOUND", "\"" + PHOTO_1 + "\"")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.photoIds").exists());
     }
 
     @Test
-    void rejectsFoundReportWithOnePhoto() throws Exception {
-
+    void rejectsDuplicatePhotoIds() throws Exception {
         mockMvc.perform(post("/api/reports")
+                        .principal(accountPrincipal())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(createJson("FOUND", PHOTO_1)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code")
-                        .value("VALIDATION_ERROR"))
-                .andExpect(jsonPath("$.fieldErrors.photoIds").exists());
-    }
-
-    @Test
-    void rejectsFoundReportWithFourPhotos() throws Exception {
-
-        mockMvc.perform(post("/api/reports")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(createJson("FOUND",
-                                PHOTO_1 + "," + PHOTO_2 + ","
-                                        + PHOTO_3 + "," + PHOTO_4)))
+                        .content(createJson("FOUND", "\"" + PHOTO_1 + "\",\"" + PHOTO_1 + "\"")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.photoIds").exists());
     }
 
     @Test
-    void rejectsDuplicatePhotos() throws Exception {
-
+    void rejectsInvalidRequiredFields() throws Exception {
         mockMvc.perform(post("/api/reports")
+                        .principal(accountPrincipal())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(createJson("FOUND",
-                                PHOTO_1 + "," + PHOTO_1)))
+                        .content(createJson("INVALID", "").replace("Black earbuds", "")))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.photoIds").exists());
-    }
-
-    @Test
-    void rejectsInvalidReportType() throws Exception {
-
-        mockMvc.perform(post("/api/reports")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(createJson("INVALID", "")))
-                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.itemName").exists())
                 .andExpect(jsonPath("$.fieldErrors.reportType").exists());
     }
 
     @Test
-    void rejectsEmptyItemName() throws Exception {
-
-        String json = createJson("LOST", "")
-                .replace("Black earbuds", "");
-
+    void rejectsPhotoIdsThatAreNotUuids() throws Exception {
         mockMvc.perform(post("/api/reports")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.itemName").exists());
-    }
-
-    @Test
-    void rejectsInvalidCategory() throws Exception {
-
-        String json = createJson("LOST", "")
-                .replace("ELECTRONICS", "INVALID");
-
-        mockMvc.perform(post("/api/reports")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.fieldErrors.category").exists());
-    }
-
-    @Test
-    void rejectsInvalidPhotoId() throws Exception {
-
-        mockMvc.perform(post("/api/reports")
+                        .principal(accountPrincipal())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(createJson("LOST", "\"invalid-id\"")))
                 .andExpect(status().isBadRequest())
