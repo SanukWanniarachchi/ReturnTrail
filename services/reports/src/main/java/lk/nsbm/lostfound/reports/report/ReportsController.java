@@ -3,6 +3,10 @@ package lk.nsbm.lostfound.reports.report;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -10,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.Principal;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -27,11 +33,75 @@ public class ReportsController {
 
     private final ReportPersistenceService reportPersistenceService;
     private final PhotoUploadService photoUploadService;
+    private final PhotoStorageService photoStorageService;
 
     public ReportsController(ReportPersistenceService reportPersistenceService,
-                             PhotoUploadService photoUploadService) {
+                             PhotoUploadService photoUploadService,
+                             PhotoStorageService photoStorageService) {
         this.reportPersistenceService = reportPersistenceService;
         this.photoUploadService = photoUploadService;
+        this.photoStorageService = photoStorageService;
+    }
+
+    @GetMapping
+    public ResponseEntity<?> listReports(@RequestParam(required = false) String q,
+                                         @RequestParam(required = false) String reportType) {
+        String normalizedReportType = normalizeReportType(reportType);
+        if (reportType != null && !reportType.isBlank() && normalizedReportType == null) {
+            return validationError(Map.of("reportType", "Report type must be LOST or FOUND."));
+        }
+
+        String searchQuery = q == null || q.isBlank() ? null : q.trim();
+        List<ReportSummary> summaries = reportPersistenceService
+                .searchPublicReports(searchQuery, normalizedReportType)
+                .stream()
+                .map(ReportSummary::from)
+                .toList();
+        return ResponseEntity.ok(summaries);
+    }
+
+    @GetMapping("/mine")
+    public ResponseEntity<?> listMyReports(Principal principal) {
+        String ownerId = authenticatedAccountId(principal);
+        if (ownerId == null) {
+            return unauthorized();
+        }
+        List<ReportSummary> summaries = reportPersistenceService.findReportsByOwner(ownerId)
+                .stream()
+                .map(ReportSummary::from)
+                .toList();
+        return ResponseEntity.ok(summaries);
+    }
+
+    @GetMapping("/{reportId}")
+    public ResponseEntity<?> getReport(@PathVariable String reportId) {
+        return reportPersistenceService.findReportWithPhotos(reportId)
+                .<ResponseEntity<?>>map(report -> ResponseEntity.ok(
+                        ReportDetailsResponse.from(report,
+                                photoId -> "/api/reports/photos/" + photoId)))
+                .orElseGet(this::notFound);
+    }
+
+    @GetMapping("/photos/{photoId}")
+    public ResponseEntity<?> getPhoto(@PathVariable String photoId) {
+        if (!isValidUuid(photoId)) {
+            return notFound();
+        }
+
+        ReportPhoto photo = reportPersistenceService.findAttachedPhoto(photoId).orElse(null);
+        if (photo == null) {
+            return notFound();
+        }
+
+        Path photoPath = photoStorageService.resolveStoredFile(photo.getStorageReference());
+        if (!Files.isRegularFile(photoPath)) {
+            return notFound();
+        }
+
+        MediaType mediaType = photo.getStorageReference().toLowerCase().endsWith(".png")
+                ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG;
+        Resource image = new FileSystemResource(photoPath);
+        return ResponseEntity.ok().contentType(mediaType).body(image);
     }
 
     @PostMapping(path = "/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -168,6 +238,19 @@ public class ReportsController {
     private ResponseEntity<ReportApiError> unauthorized() {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(new ReportApiError("UNAUTHORIZED", "Sign in to continue.", Map.of()));
+    }
+
+    private ResponseEntity<ReportApiError> notFound() {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ReportApiError("NOT_FOUND", "The requested report or photo was not found.", Map.of()));
+    }
+
+    private String normalizeReportType(String reportType) {
+        if (reportType == null || reportType.isBlank()) {
+            return null;
+        }
+        String normalized = reportType.trim().toUpperCase(java.util.Locale.ROOT);
+        return "LOST".equals(normalized) || "FOUND".equals(normalized) ? normalized : null;
     }
 
     private boolean isBlank(String value) {

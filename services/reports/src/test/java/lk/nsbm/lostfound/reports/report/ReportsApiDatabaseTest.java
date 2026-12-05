@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -26,8 +27,12 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -115,6 +120,60 @@ class ReportsApiDatabaseTest {
                 .andReturn().getResponse().getContentAsString();
 
         String reportId = readJsonField(reportJson, "id");
+
+        Thread.sleep(10);
+        String lostReportJson = mockMvc.perform(post("/api/reports")
+                        .principal(() -> ownerId)
+                        .contentType("application/json")
+                        .content("""
+                                {
+                                  "itemName": "Lost test wallet",
+                                  "reportType": "LOST",
+                                  "category": "PERSONAL_ITEMS",
+                                  "campusLocation": "Test campus library",
+                                  "occurredAt": "%s",
+                                  "description": "Temporary feed search test data",
+                                  "photoIds": []
+                                }
+                                """.formatted(OffsetDateTime.now().toString())))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String lostReportId = readJsonField(lostReportJson, "id");
+
+        mockMvc.perform(get("/api/reports"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(lostReportId))
+                .andExpect(jsonPath("$[0].itemName").value("Lost test wallet"))
+                .andExpect(jsonPath("$[1].id").value(reportId));
+        mockMvc.perform(get("/api/reports").param("q", "umbrella").param("reportType", "FOUND"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(reportId))
+                .andExpect(jsonPath("$[1]").doesNotExist());
+        mockMvc.perform(get("/api/reports").param("q", "campus library").param("reportType", "LOST"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(lostReportId));
+        mockMvc.perform(get("/api/reports/mine").principal(() -> ownerId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(lostReportId))
+                .andExpect(jsonPath("$[1].id").value(reportId));
+        mockMvc.perform(get("/api/reports/mine"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/reports/" + reportId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.description").value("Temporary integration test data"))
+                .andExpect(jsonPath("$.photos.length()").value(2))
+                .andExpect(jsonPath("$.photos[*].id").value(containsInAnyOrder(photo1Id, photo2Id)))
+                .andExpect(jsonPath("$.photos[*].url").value(containsInAnyOrder(
+                        "/api/reports/photos/" + photo1Id,
+                        "/api/reports/photos/" + photo2Id)));
+        byte[] downloadedImage = mockMvc.perform(get("/api/reports/photos/" + photo1Id))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.IMAGE_PNG))
+                .andReturn().getResponse().getContentAsByteArray();
+        assertArrayEquals(imageBytes, downloadedImage);
+        mockMvc.perform(get("/api/reports/not-a-report"))
+                .andExpect(status().isNotFound());
+
         entityManager.flush();
         entityManager.clear();
 

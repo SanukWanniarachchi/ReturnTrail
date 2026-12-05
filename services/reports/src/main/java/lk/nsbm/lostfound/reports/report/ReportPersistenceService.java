@@ -5,6 +5,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -28,6 +29,26 @@ public class ReportPersistenceService {
     public Report requireById(String reportId) {
         return reportRepository.findById(reportId)
                 .orElseThrow(() -> new IllegalArgumentException("Report not found: " + reportId));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Report> searchPublicReports(String query, String reportType) {
+        return reportRepository.searchPublicReports(query, reportType);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Report> findReportsByOwner(String ownerId) {
+        return reportRepository.findByOwnerIdOrderByCreatedAtDescIdDesc(ownerId);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Report> findReportWithPhotos(String reportId) {
+        return reportRepository.findWithPhotosById(reportId);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<ReportPhoto> findAttachedPhoto(String photoId) {
+        return reportPhotoRepository.findByIdAndReportIsNotNull(photoId);
     }
 
     @Transactional(readOnly = true)
