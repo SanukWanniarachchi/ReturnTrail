@@ -12,10 +12,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -28,6 +31,8 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -40,6 +45,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @EnabledIfEnvironmentVariable(named = "REPORTS_TEST_DB_URL", matches = ".*returntrail_reports_test.*")
 @Transactional
 class ReportsApiDatabaseTest {
+
+    private static final String INTERNAL_TEST_TOKEN = "fictional-internal-test-token";
 
     private static final Path TEMPORARY_STORAGE = Path.of(System.getProperty("java.io.tmpdir"),
             "returntrail-reports-it-" + UUID.randomUUID()).toAbsolutePath().normalize();
@@ -59,6 +66,15 @@ class ReportsApiDatabaseTest {
     private ReportPhotoRepository reportPhotoRepository;
 
     @Autowired
+    private ReportPersistenceService reportPersistenceService;
+
+    @Autowired
+    private ReportReturnService reportReturnService;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    @Autowired
     private EntityManager entityManager;
 
     @BeforeEach
@@ -73,6 +89,7 @@ class ReportsApiDatabaseTest {
         properties.add("spring.datasource.password", () -> System.getenv("REPORTS_TEST_DB_PASSWORD"));
         properties.add("spring.flyway.enabled", () -> false);
         properties.add("reports.photo-storage-path", () -> TEMPORARY_STORAGE.toString());
+        properties.add("REPORTS_INTERNAL_SERVICE_TOKEN", () -> INTERNAL_TEST_TOKEN);
     }
 
     @Test
@@ -186,6 +203,146 @@ class ReportsApiDatabaseTest {
         assertTrue(Files.isRegularFile(TEMPORARY_STORAGE.resolve(photo2Id + ".png")));
     }
 
+    @Test
+    void matchingContextReturnsOnlyOpenOppositeTypeReportsFromOtherOwners() throws Exception {
+        String sourceOwner = insertFictionalUser();
+        String candidateOwner = insertFictionalUser();
+        Report source = saveReport(sourceOwner, "LOST", "Fictional keys");
+        Report candidate = saveReport(candidateOwner, "FOUND", "Fictional keys");
+        Report sameOwner = saveReport(sourceOwner, "FOUND", "Same owner item");
+        Report wrongType = saveReport(candidateOwner, "LOST", "Wrong type item");
+
+        mockMvc.perform(get("/internal/reports/" + source.getId() + "/matching-context")
+                        .header(InternalServiceTokenVerifier.HEADER_NAME, INTERNAL_TEST_TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.source.id").value(source.getId()))
+                .andExpect(jsonPath("$.source.ownerId").value(sourceOwner))
+                .andExpect(jsonPath("$.candidates.length()").value(1))
+                .andExpect(jsonPath("$.candidates[0].id").value(candidate.getId()))
+                .andExpect(jsonPath("$.candidates[0].ownerId").value(candidateOwner));
+
+        assertEquals("OPEN", sameOwner.getStatus());
+        assertEquals("OPEN", wrongType.getStatus());
+    }
+
+    @Test
+    void reportCreationRejectsPhotosUploadedByAnotherAccount() throws Exception {
+        String uploaderId = insertFictionalUser();
+        String differentOwnerId = insertFictionalUser();
+        byte[] imageBytes = java.util.Base64.getDecoder().decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=");
+
+        String firstPhotoJson = mockMvc.perform(multipart("/api/reports/photos")
+                        .file(new MockMultipartFile("file", "owner-photo-1.png", "image/png", imageBytes))
+                        .principal(() -> uploaderId))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String secondPhotoJson = mockMvc.perform(multipart("/api/reports/photos")
+                        .file(new MockMultipartFile("file", "owner-photo-2.png", "image/png", imageBytes))
+                        .principal(() -> uploaderId))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        String requestJson = """
+                {"itemName":"Fictional ownership test item","reportType":"FOUND",
+                 "category":"OTHER","campusLocation":"Fictional campus location",
+                 "occurredAt":"%s","description":"Fictional ownership test",
+                 "photoIds":["%s","%s"]}
+                """.formatted(OffsetDateTime.now(), readJsonField(firstPhotoJson, "photoId"),
+                readJsonField(secondPhotoJson, "photoId"));
+
+        mockMvc.perform(post("/api/reports")
+                        .principal(() -> differentOwnerId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(requestJson))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+        assertEquals(0, reportRepository.findByOwnerIdOrderByCreatedAtDescIdDesc(differentOwnerId).size());
+    }
+
+    @Test
+    void internalReturnClosesBothReportsAndAllowsSameRecoveryRetry() throws Exception {
+        String owner = insertFictionalUser();
+        Report lost = saveReport(owner, "LOST", "Fictional lost item");
+        Report found = saveReport(insertFictionalUser(), "FOUND", "Fictional found item");
+        String recoveryId = UUID.randomUUID().toString();
+        String requestJson = returnRequest(recoveryId, lost.getId(), found.getId());
+
+        mockMvc.perform(post("/internal/reports/return")
+                        .header(InternalServiceTokenVerifier.HEADER_NAME, INTERNAL_TEST_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON).content(requestJson))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/internal/reports/return")
+                        .header(InternalServiceTokenVerifier.HEADER_NAME, INTERNAL_TEST_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON).content(requestJson))
+                .andExpect(status().isNoContent());
+
+        entityManager.flush();
+        entityManager.clear();
+        assertReturnedFor(recoveryId, lost.getId(), found.getId());
+
+        mockMvc.perform(post("/internal/reports/return")
+                        .header(InternalServiceTokenVerifier.HEADER_NAME, INTERNAL_TEST_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(returnRequest(UUID.randomUUID().toString(), lost.getId(), found.getId())))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONFLICT"));
+    }
+
+    @Test
+    void rejectedReturnPairDoesNotCloseItsStillOpenReport() throws Exception {
+        String recoveryId = UUID.randomUUID().toString();
+        Report alreadyReturned = saveReport(insertFictionalUser(), "LOST", "Already returned item");
+        alreadyReturned.markReturnedForRecovery(recoveryId);
+        reportPersistenceService.save(alreadyReturned);
+        Report stillOpen = saveReport(insertFictionalUser(), "FOUND", "Still open item");
+
+        mockMvc.perform(post("/internal/reports/return")
+                        .header(InternalServiceTokenVerifier.HEADER_NAME, INTERNAL_TEST_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(returnRequest(UUID.randomUUID().toString(),
+                                alreadyReturned.getId(), stillOpen.getId())))
+                .andExpect(status().isConflict());
+
+        entityManager.flush();
+        entityManager.clear();
+        Report unchanged = reportRepository.findById(stillOpen.getId()).orElseThrow();
+        assertEquals("OPEN", unchanged.getStatus());
+        assertNull(unchanged.getReturnRecoveryId());
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void returnTransactionRollsBackBothStatusUpdatesTogether() {
+        String lostOwner = insertFictionalUser();
+        String foundOwner = insertFictionalUser();
+        Report lost = saveReport(lostOwner, "LOST", "Rollback test lost item");
+        Report found = saveReport(foundOwner, "FOUND", "Rollback test found item");
+
+        try {
+            assertThrows(IllegalStateException.class, () -> new TransactionTemplate(transactionManager)
+                    .executeWithoutResult(transactionStatus -> {
+                        reportReturnService.closeReports(UUID.randomUUID().toString(),
+                                lost.getId(), found.getId());
+                        throw new IllegalStateException("Fictional rollback check");
+                    }));
+
+            assertEquals("OPEN", reportRepository.findById(lost.getId()).orElseThrow().getStatus());
+            assertEquals("OPEN", reportRepository.findById(found.getId()).orElseThrow().getStatus());
+        } finally {
+            jdbcTemplate.update("DELETE FROM reports WHERE id IN (?, ?)", lost.getId(), found.getId());
+            jdbcTemplate.update("DELETE FROM users WHERE id IN (?, ?)", lostOwner, foundOwner);
+        }
+    }
+
+    @Test
+    void rejectsInternalCallsWithoutServiceAuthentication() throws Exception {
+        mockMvc.perform(get("/internal/reports/" + UUID.randomUUID() + "/matching-context"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    }
+
     @AfterAll
     static void cleanTemporaryImages() throws Exception {
         if (Files.exists(TEMPORARY_STORAGE)) {
@@ -205,6 +362,26 @@ class ReportsApiDatabaseTest {
                 """, ownerId, "Fictional Reports Test", "TEST-" + ownerId.substring(0, 8),
                 "reports-test-" + ownerId + "@example.invalid", "fictional-test-hash");
         return ownerId;
+    }
+
+    private Report saveReport(String ownerId, String reportType, String itemName) {
+        return reportPersistenceService.save(new Report(ownerId, itemName, reportType, "OTHER",
+                "Fictional test campus", OffsetDateTime.now(), "Fictional integration test data"));
+    }
+
+    private String returnRequest(String recoveryId, String lostReportId, String foundReportId) {
+        return """
+                {"recoveryId":"%s","lostReportId":"%s","foundReportId":"%s"}
+                """.formatted(recoveryId, lostReportId, foundReportId);
+    }
+
+    private void assertReturnedFor(String recoveryId, String lostReportId, String foundReportId) {
+        Report savedLost = reportRepository.findById(lostReportId).orElseThrow();
+        Report savedFound = reportRepository.findById(foundReportId).orElseThrow();
+        assertEquals("RETURNED", savedLost.getStatus());
+        assertEquals("RETURNED", savedFound.getStatus());
+        assertEquals(recoveryId, savedLost.getReturnRecoveryId());
+        assertEquals(recoveryId, savedFound.getReturnRecoveryId());
     }
 
     private String readJsonField(String json, String fieldName) {

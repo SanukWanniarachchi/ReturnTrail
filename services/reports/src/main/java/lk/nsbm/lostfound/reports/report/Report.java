@@ -77,6 +77,11 @@ public class Report {
         photo.setReport(this);
     }
 
+    public void markReturnedForRecovery(String recoveryId) {
+        this.status = "RETURNED";
+        this.returnRecoveryId = recoveryId;
+    }
+
     public String getId() { return id; }
     public String getOwnerId() { return ownerId; }
     public String getItemName() { return itemName; }

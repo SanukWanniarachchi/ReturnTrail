@@ -36,7 +36,9 @@ class ReportsControllerTest {
         photoUploadService = mock(PhotoUploadService.class);
         photoStorageService = mock(PhotoStorageService.class);
         mockMvc = MockMvcBuilders.standaloneSetup(
-                new ReportsController(persistenceService, photoUploadService, photoStorageService)).build();
+                new ReportsController(persistenceService, photoUploadService, photoStorageService))
+                .setControllerAdvice(new ReportsUploadExceptionHandler())
+                .build();
     }
 
     private String createJson(String reportType, String photoIds) {
@@ -124,6 +126,17 @@ class ReportsControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.itemName").exists())
                 .andExpect(jsonPath("$.fieldErrors.reportType").exists());
+    }
+
+    @Test
+    void returnsSharedErrorShapeForMalformedReportJson() throws Exception {
+        mockMvc.perform(post("/api/reports")
+                        .principal(accountPrincipal())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("not-json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.fieldErrors.request").exists());
     }
 
     @Test

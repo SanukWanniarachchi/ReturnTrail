@@ -47,6 +47,18 @@ public class ReportPersistenceService {
     }
 
     @Transactional(readOnly = true)
+    public Optional<MatchingContextResponse> findMatchingContext(String reportId) {
+        return reportRepository.findById(reportId).map(source -> {
+            List<Report> candidates = "OPEN".equals(source.getStatus())
+                    ? reportRepository.findOpenCandidates(
+                            "LOST".equals(source.getReportType()) ? "FOUND" : "LOST",
+                            source.getOwnerId())
+                    : List.of();
+            return MatchingContextResponse.from(source, candidates);
+        });
+    }
+
+    @Transactional(readOnly = true)
     public Optional<ReportPhoto> findAttachedPhoto(String photoId) {
         return reportPhotoRepository.findByIdAndReportIsNotNull(photoId);
     }
