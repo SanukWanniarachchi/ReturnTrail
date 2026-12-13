@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: returntrail-ai-matching
+server:
+  port: 8084
+gemini:
+  api-key: ${GEMINI_API_KEY}
+  model: ${GEMINI_EMBEDDING_MODEL}
+  dimensions: ${GEMINI_EMBEDDING_DIMENSIONS}
+internal:
+  service-token: ${INTERNAL_SERVICE_TOKEN}
+embedding:
+  cache-size: ${EMBEDDING_CACHE_SIZE:1000}
+similarity:
+  floor: ${SIMILARITY_FLOOR}
+  ceiling: ${SIMILARITY_CEILING}
