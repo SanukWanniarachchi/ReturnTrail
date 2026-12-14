@@ -1,40 +1,56 @@
-const KEY = 'rt-users'
-const getUsers = () => JSON.parse(localStorage.getItem(KEY) || '[]')
+const TOKEN_KEY = 'returntrail-access-token'
 
-export function registerUser({ fullName, studentId, email, password }) {
-    const users = getUsers()
-    if (users.some((u) => u.studentId === studentId || u.email === email))
-    return { ok: false, error: 'That Student ID or email is already registered.' }
-    if (password.length < 8)
-    return { ok: false, error: 'Use a password with at least 8 characters.' }
-    users.push({ fullName, studentId, email, password })
-    localStorage.setItem(KEY, JSON.stringify(users))
-    return { ok: true }
+// Remove the old fake accounts (plain-text passwords) left in the browser
+localStorage.removeItem('rt-users')
+localStorage.removeItem('rt-session')
+
+async function request(path, body) {
+    try {
+    const res = await fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    })
+    const data = await res.json().catch(() => ({})) // error bodies may be empty
+    return { ok: res.ok, status: res.status, data }
+    } catch {
+    return { ok: false, status: 0, data: { message: 'Cannot reach the server.' } }
+    }
 }
 
-export function loginUser(studentId, password) {
-    const user = getUsers().find((u) => u.studentId === studentId && u.password === password)
-    if (!user) return { ok: false, error: 'Student ID or password is incorrect.' }
-    localStorage.setItem('rt-session', JSON.stringify({ name: user.fullName, studentId }))
-    return { ok: true, name: user.fullName }
+// Server errors look like { code, message, fieldErrors: { field: "text" } }
+export function errorText(data, fallback = 'Something went wrong.') {
+    const details = data?.fieldErrors ? Object.values(data.fieldErrors).map(String) : []
+    return details.length ? details.join(' ') : data?.message || fallback
 }
 
-export function verifyUser(studentId, email) {
-    const found = getUsers().some(
-    (u) => u.studentId === studentId.trim() && u.email.toLowerCase() === email.trim().toLowerCase()
-    )
-    return found
-    ? { ok: true }
-    : { ok: false, error: 'No account matches that Student ID and email.' }
+export function registerUser({ fullName, studentId, email, password, confirm, terms }) {
+    return request('/api/auth/register', {
+    studentId,
+    displayName: fullName,
+    studentEmail: email,
+    password,
+    confirmPassword: confirm,
+    termsAccepted: terms,
+    })
 }
 
-export function resetPassword(studentId, password) {
-    if (password.length < 8)
-    return { ok: false, error: 'Use a password with at least 8 characters.' }
-    const users = getUsers()
-    const user = users.find((u) => u.studentId === studentId)
-    if (!user) return { ok: false, error: 'Account not found.' }
-    user.password = password
-    localStorage.setItem(KEY, JSON.stringify(users))
-    return { ok: true }
+export async function loginUser(studentId, password) {
+    const r = await request('/api/auth/login', { studentId, password })
+    if (r.ok) {
+    if (!r.data.accessToken)
+        return { ok: false, status: r.status, data: { message: 'Signed in, but no token was returned.' } }
+    sessionStorage.setItem(TOKEN_KEY, r.data.accessToken)
+    }
+    return r
 }
+
+export const logout = () => sessionStorage.removeItem(TOKEN_KEY)
+export const getToken = () => sessionStorage.getItem(TOKEN_KEY)
+
+export const forgotPassword = (studentId) =>
+    request('/api/auth/forgot-password', { studentId })
+export const verifyResetOtp = (studentId, otp) =>
+    request('/api/auth/verify-reset-otp', { studentId, otp })
+export const resetPassword = ({ resetToken, newPassword, confirmPassword }) =>
+    request('/api/auth/reset-password', { resetToken, newPassword, confirmPassword })
