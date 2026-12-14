@@ -89,7 +89,7 @@ class ReportsApiDatabaseTest {
         properties.add("spring.datasource.password", () -> System.getenv("REPORTS_TEST_DB_PASSWORD"));
         properties.add("spring.flyway.enabled", () -> false);
         properties.add("reports.photo-storage-path", () -> TEMPORARY_STORAGE.toString());
-        properties.add("REPORTS_INTERNAL_SERVICE_TOKEN", () -> INTERNAL_TEST_TOKEN);
+        properties.add(InternalServiceTokenVerifier.TOKEN_PROPERTY, () -> INTERNAL_TEST_TOKEN);
     }
 
     @Test

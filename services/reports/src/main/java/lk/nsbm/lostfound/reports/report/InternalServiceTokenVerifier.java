@@ -10,11 +10,12 @@ import java.security.MessageDigest;
 public class InternalServiceTokenVerifier {
 
     public static final String HEADER_NAME = "X-Internal-Service-Token";
+    public static final String TOKEN_PROPERTY = "INTERNAL_SERVICE_TOKEN";
 
     private final byte[] expectedToken;
 
     public InternalServiceTokenVerifier(
-            @Value("${REPORTS_INTERNAL_SERVICE_TOKEN:}") String configuredToken) {
+            @Value("${INTERNAL_SERVICE_TOKEN:}") String configuredToken) {
         this.expectedToken = configuredToken == null
                 ? new byte[0] : configuredToken.getBytes(StandardCharsets.UTF_8);
     }
