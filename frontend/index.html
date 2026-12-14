@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Preview the ReturnTrail campus lost-and-found design for NSBM students.">
+  <meta name="description" content="Report lost and found items on the NSBM campus and find possible matches.">
   <meta name="robots" content="noindex">
   <title>ReturnTrail | NSBM Campus</title>
   <script>
@@ -27,6 +27,7 @@
         <nav class="top-nav" aria-label="Main navigation">
           <a href="#property-desk-home" aria-label="Home" aria-current="page"><span class="mobile-nav-icon" aria-hidden="true"><i data-lucide="house"></i></span>Home</a>
           <a href="#my-reports" aria-label="My reports"><span class="mobile-nav-icon" aria-hidden="true"><i data-lucide="clipboard-list"></i></span>My reports</a>
+        <a href="#matches" aria-label="Matches"><span class="mobile-nav-icon" aria-hidden="true"><i data-lucide="sparkles"></i></span>Matches</a>
         <a href="#profile" aria-label="Profile"><span class="mobile-nav-icon" aria-hidden="true"><i data-lucide="user-round"></i></span><span class="profile-nav-label">Profile</span></a>
         </nav>
         <button class="appearance-toggle" type="button" aria-label="Switch to dark mode">
@@ -115,27 +116,50 @@
       </section>
       <section class="feed" id="my-reports" aria-labelledby="my-reports-title" hidden>
         <h1 id="my-reports-title" tabindex="-1">My reports</h1>
-        <p>No reports yet.</p>
+        <div class="filters" role="group" aria-label="Report status">
+          <button type="button" data-mine-filter="All" aria-pressed="true">All</button>
+          <button type="button" data-mine-filter="Open" aria-pressed="false">Open</button>
+          <button type="button" data-mine-filter="Returned" aria-pressed="false">Returned</button>
+        </div>
+        <p data-mine-message role="status">Sign in to see your reports.</p>
+        <button type="button" class="profile-primary" data-mine-sign-in hidden>Sign in</button>
+        <button type="button" data-mine-retry hidden>Try again</button>
+        <div class="reports"></div>
         <a class="demo-browse-link" href="#property-desk-feed">Browse campus reports</a>
       </section>
+<section class="screen" id="matches" aria-labelledby="matches-title" hidden>
+  <div class="screen-head"><h1 id="matches-title" tabindex="-1">Possible matches</h1></div>
+  <div class="stack" data-requests></div>
+  <p data-matches-message role="status"></p>
+  <button type="button" class="profile-primary" data-matches-sign-in hidden>Sign in</button>
+  <button type="button" data-matches-retry hidden>Try again</button>
+  <div class="stack" data-match-list></div>
+  <p class="hint">The score shows how closely the details agree. It is not proof of ownership.</p>
+  <details class="opener" data-open-request hidden>
+    <summary>Are you the finder? Open a request</summary>
+    <form><input name="recoveryId" required aria-label="Request ID" placeholder="Request ID"><button type="submit" class="profile-primary">Open</button></form>
+    <p class="hint" role="alert" data-opener-status></p>
+  </details>
+</section>
 <section class="profile-screen" id="profile" aria-labelledby="profile-title" hidden>
   <header class="profile-heading">
     <h1 id="profile-title" tabindex="-1">Your profile</h1>
   </header>
   <div class="profile-identity">
     <span class="profile-avatar" aria-hidden="true"><i data-lucide="user-round"></i></span>
-    <strong data-profile-name>NSBM student</strong>
+    <strong data-profile-name>Not signed in</strong>
+    <small data-profile-id></small>
   </div>
-  <div class="profile-settings" aria-label="Account settings">
+  <div class="profile-settings" aria-label="Account settings" hidden>
     <details class="profile-setting" name="profile-settings">
       <summary>
         <i data-lucide="user-round" aria-hidden="true"></i>
         <span>Display name</span>
         <span class="profile-chevron" aria-hidden="true"><i data-lucide="chevron-right"></i></span>
       </summary>
-      <form method="dialog" class="profile-form" data-profile-form="name">
+      <form class="profile-form" data-profile-form="name">
         <label for="profile-name">New display name</label>
-        <input id="profile-name" name="displayName" maxlength="60" autocomplete="off" required>
+        <input id="profile-name" name="displayName" maxlength="60" autocomplete="name" required>
         <div class="profile-actions">
           <button type="submit" class="profile-primary">Save name</button>
           <button type="button" data-profile-cancel>Cancel</button>
@@ -145,12 +169,12 @@
     <details class="profile-setting" name="profile-settings">
       <summary>
         <i data-lucide="mail" aria-hidden="true"></i>
-        <span>Change email <small data-profile-email>student@campus.example</small></span>
+        <span>Change email</span>
         <span class="profile-chevron" aria-hidden="true"><i data-lucide="chevron-right"></i></span>
       </summary>
-      <form method="dialog" class="profile-form" data-profile-form="email">
-        <label for="profile-email">New email address</label>
-        <input id="profile-email" name="email" type="email" maxlength="254" autocomplete="off" required>
+      <form class="profile-form" data-profile-form="email">
+        <label for="profile-email">New student email</label>
+        <input id="profile-email" name="studentEmail" type="email" maxlength="254" autocomplete="email" pattern="[^@\s]+@students\.nsbm\.ac\.lk" title="Use your @students.nsbm.ac.lk address" required>
         <div class="profile-actions">
           <button type="submit" class="profile-primary">Save email</button>
           <button type="button" data-profile-cancel>Cancel</button>
@@ -163,21 +187,23 @@
         <span>Change password</span>
         <span class="profile-chevron" aria-hidden="true"><i data-lucide="chevron-right"></i></span>
       </summary>
-      <form method="dialog" class="profile-form" data-profile-form="password" autocomplete="off">
-        <p class="profile-hint">Use example values in this preview.</p>
+      <form class="profile-form" data-profile-form="password">
         <label for="current-password">Current password</label>
-        <input id="current-password" name="currentPassword" type="password" required>
+        <input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required>
         <label for="new-password">New password</label>
-        <input id="new-password" name="newPassword" type="password" minlength="8" aria-describedby="profile-password-rules" required>
-        <p class="profile-hint" id="profile-password-rules">Use at least 8 characters.</p>
+        <input id="new-password" name="newPassword" type="password" minlength="8" autocomplete="new-password" required>
         <label for="confirm-password">Confirm new password</label>
-        <input id="confirm-password" name="confirmPassword" type="password" required>
+        <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" required>
         <div class="profile-actions">
           <button type="submit" class="profile-primary">Save password</button>
           <button type="button" data-profile-cancel>Cancel</button>
         </div>
       </form>
     </details>
+  </div>
+  <div class="profile-actions">
+    <button type="button" class="profile-primary" data-profile-sign-in>Sign in</button>
+    <button type="button" data-profile-sign-out hidden>Sign out</button>
   </div>
   <p class="profile-status" role="status"></p>
 </section>
@@ -210,6 +236,12 @@
           <h3 id="property-desk-report-title" tabindex="-1" autofocus></h3>
           <div data-report-host></div>
         </div>
+      </dialog>
+      <dialog class="report-dialog" id="match-dialog"></dialog>
+      <dialog class="report-dialog" id="report-details" aria-labelledby="report-details-title">
+        <h3 id="report-details-title">Report details</h3>
+        <div data-details-body></div>
+        <div class="report-form-actions"><button type="button" data-close-details>Close</button></div>
       </dialog>
       <dialog class="report-dialog auth-dialog" id="report-auth" aria-labelledby="report-auth-title">
         <h3 id="report-auth-title">Sign in to ReturnTrail</h3>

@@ -1,6 +1,16 @@
-import { Camera, ChevronRight, ClipboardList, House, LockKeyhole, Mail, PackageOpen, ScanSearch, Search, Sun, UserRound, createIcons } from 'lucide'
+import { Camera, ChevronRight, ClipboardList, House, LockKeyhole, Mail, PackageOpen, ScanSearch, Search, Sparkles, Sun, UserRound, createIcons } from 'lucide'
 import { request } from './reports-api.js'
 import { setupReportForm } from './report-form.js'
+import { TOKEN_KEY, reportCard, setupMyReports, setupReportDetails } from './report-views.js'
+import { setupMatches } from './matches-views.js'
+import { USER_KEY, setupProfile } from './profile-view.js'
+
+// Demo mode exists only on the development server: open the page with ?demo.
+if (import.meta.env.DEV && new URLSearchParams(location.search).has('demo')) await import('./demo-mode.js')
+else if (sessionStorage.getItem(TOKEN_KEY)?.startsWith('demo.')) {
+  sessionStorage.removeItem(TOKEN_KEY)
+  sessionStorage.removeItem(USER_KEY)
+}
 
 ;(() => {
   const dashboard = document.getElementById('property-desk-home')
@@ -9,6 +19,7 @@ import { setupReportForm } from './report-form.js'
   const feed = document.getElementById('property-desk-feed')
   const myReports = document.getElementById('my-reports')
   const profile = document.getElementById('profile')
+  const matchesPage = document.getElementById('matches')
   const navigation = [...header.querySelectorAll('nav a')]
   const search = feed.querySelector('input[type="search"]')
   const filters = [...feed.querySelectorAll('[data-filter]')]
@@ -19,10 +30,7 @@ import { setupReportForm } from './report-form.js'
   const appearanceToggle = header.querySelector('.appearance-toggle')
   const appearanceIcons = [...appearanceToggle.querySelectorAll('[data-mode-icon]')]
   const appearanceRoot = document.documentElement
-  const profileName = profile.querySelector('[data-profile-name]')
-  const profileEmail = profile.querySelector('[data-profile-email]')
   const profileStatus = profile.querySelector('.profile-status')
-  const profileSettings = [...profile.querySelectorAll('.profile-setting')]
   let filter = 'All'
   let pageAnimation
   let navigationFrame
@@ -77,6 +85,7 @@ import { setupReportForm } from './report-form.js'
     const route = active.hash
     const isProfile = route === '#profile'
     const isMyReports = route === '#my-reports'
+    const isMatches = route === '#matches'
     dashboard.dataset.view = route === '#property-desk-home' ? 'home' : route.slice(1)
 
     for (const link of navigation) {
@@ -84,15 +93,13 @@ import { setupReportForm } from './report-form.js'
       else link.removeAttribute('aria-current')
     }
     profile.hidden = !isProfile
-    if (!isProfile) {
-      for (const setting of profileSettings) setting.open = false
-      profileStatus.textContent = ''
-    }
+    profileStatus.textContent = ''
     myReports.hidden = !isMyReports
-    hero.hidden = isProfile || isMyReports
-    feed.hidden = isProfile || isMyReports
+    matchesPage.hidden = !isMatches
+    hero.hidden = isProfile || isMyReports || isMatches
+    feed.hidden = isProfile || isMyReports || isMatches
 
-    const section = showFeed ? feed : isProfile ? profile : isMyReports ? myReports : hero
+    const section = showFeed ? feed : isProfile ? profile : isMyReports ? myReports : isMatches ? matchesPage : hero
     const motionEnabled = animate && !reduceMotion.matches
     pageAnimation?.cancel()
     if (animate) section.querySelector('h1, h3').focus({ preventScroll: true })
@@ -109,16 +116,15 @@ import { setupReportForm } from './report-form.js'
       }
     }
     updateNavigation()
+    if (isProfile) account.load()
+    if (isMyReports) mine.load()
+    if (isMatches) matches.load()
     if (!feed.hidden && !feedRequest) loadReports()
   }
 
-  const cards = document.querySelector('#report-card-layout')
   const reportList = feed.querySelector('.reports')
   const retry = feed.querySelector('[data-retry-feed]')
   const confirmation = document.querySelector('#report-confirmation')
-  const campusDate = new Intl.DateTimeFormat('en-LK', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Colombo',
-  })
   let feedRequest
   let searchTimer
 
@@ -142,18 +148,7 @@ import { setupReportForm } from './report-form.js'
       const reports = await request('/api/reports?' + params, { signal: controller.signal })
       if (controller.signal.aborted) return
       const fragment = document.createDocumentFragment()
-      for (const report of reports) {
-        const card = cards.content.firstElementChild.cloneNode(true)
-        const kind = report.reportType === 'FOUND' ? 'Found' : 'Lost'
-        card.dataset.reportKind = kind
-        card.querySelector('.report-status-text').textContent = report.status === 'RETURNED' ? 'Returned' : kind
-        card.querySelector('[data-item-name]').textContent = report.itemName
-        card.querySelector('[data-location]').textContent = report.campusLocation
-        const time = card.querySelector('time')
-        time.dateTime = report.occurredAt
-        time.textContent = campusDate.format(new Date(report.occurredAt))
-        fragment.append(card)
-      }
+      for (const report of reports) fragment.append(reportCard(report))
       for (const card of reportList.querySelectorAll('[data-report-kind]')) card.remove()
       reportList.append(fragment)
       feedMessage(reports.length ? '' : query || filter !== 'All' ? 'No matching reports.' : 'No campus reports yet.')
@@ -180,6 +175,13 @@ import { setupReportForm } from './report-form.js'
     })
   }
 
+  const account = setupProfile()
+  const mine = setupMyReports({
+    onFindMatches: () => dashboard.querySelector('nav a[href="#matches"]').click(),
+  })
+  const details = setupReportDetails(dashboard)
+  const matches = setupMatches({ openDetails: details.open })
+
   setupReportForm({
     onNavigate: () => showPage(true),
     onSaved(report) {
@@ -192,62 +194,13 @@ import { setupReportForm } from './report-form.js'
     },
   })
 
-  for (const setting of profileSettings) {
-    const form = setting.querySelector('form')
-    const kind = form.dataset.profileForm
-    const fields = form.elements
-    const summary = setting.querySelector('summary')
-    const close = () => {
-      setting.open = false
-      summary.focus()
-    }
-    setting.addEventListener('toggle', () => {
-      if (!setting.open) {
-        form.reset()
-        for (const field of form.querySelectorAll('input')) field.setCustomValidity('')
-      } else if (kind === 'name') {
-        fields.displayName.value = profileName.textContent
-      }
-    })
-    form.querySelector('[data-profile-cancel]').addEventListener('click', close)
-    form.addEventListener('input', () => {
-      for (const field of form.querySelectorAll('input')) field.setCustomValidity('')
-      profileStatus.textContent = ''
-    })
-    form.addEventListener('submit', event => {
-      event.preventDefault()
-      if (kind === 'name') {
-        const name = fields.displayName.value.trim()
-        if (!name) {
-          fields.displayName.setCustomValidity('Enter a display name.')
-          fields.displayName.reportValidity()
-          return
-        }
-        profileName.textContent = name
-        profileStatus.textContent = 'Display name updated in this preview.'
-      } else if (kind === 'email') {
-        profileEmail.textContent = fields.email.value
-        profileStatus.textContent = 'Email updated in this preview.'
-      } else {
-        if (fields.newPassword.value !== fields.confirmPassword.value) {
-          fields.confirmPassword.setCustomValidity('The new passwords must match.')
-          fields.confirmPassword.reportValidity()
-          return
-        }
-        profileStatus.textContent = 'Password form checked. Account changes require a signed-in connection.'
-      }
-      form.reset()
-      close()
-    })
-  }
-
   dashboard.addEventListener('click', (event) => {
     const link = event.target.closest('a[href^="#"]')
     if (!link || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     if (link.hash !== '#' + feed.id && !navigation.some(item => item.hash === link.hash)) return
 
     event.preventDefault()
-    if (location.pathname !== '/' || location.hash !== link.hash) history.pushState(null, '', '/' + link.hash)
+    if (location.pathname !== '/' || location.hash !== link.hash) history.pushState(null, '', '/' + location.search + link.hash)
     showPage(true)
   })
   window.addEventListener('popstate', () => showPage(true))
@@ -255,7 +208,7 @@ import { setupReportForm } from './report-form.js'
   window.addEventListener('resize', scheduleNavigationUpdate)
   phoneLayout.addEventListener('change', scheduleNavigationUpdate)
   createIcons({
-    icons: { Camera, ChevronRight, ClipboardList, House, LockKeyhole, Mail, PackageOpen, ScanSearch, Search, Sun, UserRound },
+    icons: { Camera, ChevronRight, ClipboardList, House, LockKeyhole, Mail, PackageOpen, ScanSearch, Search, Sparkles, Sun, UserRound },
     attrs: { width: 18, height: 18 },
   })
   showPage()

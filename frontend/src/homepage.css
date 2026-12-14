@@ -1012,3 +1012,17 @@ html[data-appearance="light"] body::before { opacity: .72; }
     padding: 9px 5px;
   }
 }
+
+#property-desk-refinement .report[data-report-id] { cursor: pointer; }
+#property-desk-refinement #my-reports .reports { margin-block: 12px; min-height: 0; }
+#property-desk-refinement #report-details { max-width: min(92%, 420px); width: 100%; }
+#property-desk-refinement #report-details::backdrop { background: light-dark(#122c3e59, #05090f99); backdrop-filter: blur(6px); }
+#property-desk-refinement .details-meta { color: var(--dim); font-size: .85rem; margin: 4px 0; }
+#property-desk-refinement .details-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-block: 10px; }
+#property-desk-refinement .details-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); }
+#property-desk-refinement #my-reports .filters { margin-top: 12px; }
+#property-desk-refinement #my-reports .find-matches { grid-column: 1 / -1; justify-self: start; min-height: 36px; margin-top: 6px; padding: 4px 14px; border-radius: 10px; border: 0; background: var(--button); color: var(--button-text); font-weight: 700; cursor: pointer; }
+#property-desk-refinement #match-dialog { max-width: min(92%, 420px); width: 100%; }
+#property-desk-refinement .profile-identity small { color: var(--dim); }
+#property-desk-refinement .profile-screen > .profile-actions { justify-content: center; margin-top: 16px; }
+#property-desk-refinement .profile-screen > .profile-actions button { min-height: 44px; padding: 8px 20px; border-radius: 10px; cursor: pointer; }

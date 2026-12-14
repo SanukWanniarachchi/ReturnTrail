@@ -1,4 +1,5 @@
 import { request } from './reports-api.js'
+import { USER_KEY } from './profile-view.js'
 
 export function setupReportForm({ onSaved, onNavigate }) {
   const dialog = document.querySelector('#report-preview')
@@ -26,6 +27,8 @@ export function setupReportForm({ onSaved, onNavigate }) {
   function showForm(type) {
     form.reset()
     showStatus(form, '')
+    // Nothing can be lost or found in the future. The value is Sri Lanka time (+05:30).
+    fields.occurredAt.max = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 16)
     fields.photos.setCustomValidity('')
     uploadedPhotos = []
     kind = type
@@ -138,9 +141,16 @@ export function setupReportForm({ onSaved, onNavigate }) {
       if (!auth.open) return
       token = result.accessToken
       sessionStorage.setItem('returntrail-access-token', token)
+      sessionStorage.setItem(USER_KEY, JSON.stringify({
+        displayName: result.user?.displayName,
+        studentId: new FormData(login).get('studentId'),
+      }))
       auth.close()
-      showStatus(form, 'Signed in. Select Submit report to save your report.')
-      submit.focus()
+      window.dispatchEvent(new CustomEvent('returntrail:signed-in'))
+      if (dialog.open) {
+        showStatus(form, 'Signed in. Select Submit report to save your report.')
+        submit.focus()
+      }
     } catch (error) {
       showStatus(login, error.message)
     } finally {
@@ -158,6 +168,7 @@ export function setupReportForm({ onSaved, onNavigate }) {
       fields.photos.reportValidity()
       return
     }
+    token = sessionStorage.getItem('returntrail-access-token')
     if (!token) {
       showStatus(login, '')
       auth.showModal()
