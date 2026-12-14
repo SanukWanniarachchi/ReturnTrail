@@ -19,6 +19,7 @@ import lk.nsbm.lostfound.reports.dto.VerifyResetOtpRequest;
 import lk.nsbm.lostfound.reports.dto.VerifyResetOtpResponse;
 import lk.nsbm.lostfound.reports.dto.ResetPasswordRequest;
 import lk.nsbm.lostfound.reports.dto.ResetPasswordResponse;
+import lk.nsbm.lostfound.reports.exception.InvalidResetException;
 
 @Service
 public class PasswordResetService {
@@ -124,28 +125,28 @@ public class PasswordResetService {
                 "If an account exists, a password reset OTP will be sent."
         );
     }
-    @Transactional(noRollbackFor = IllegalArgumentException.class)
+    @Transactional(noRollbackFor = InvalidResetException.class)
     public VerifyResetOtpResponse verifyResetOtp(VerifyResetOtpRequest request) {
         User user = findUserByStudentId(request.getStudentId());
 
         if (user == null) {
-            throw new IllegalArgumentException("Invalid or expired OTP.");
+            throw new InvalidResetException("Invalid or expired OTP.");
         }
         PasswordResetToken resetToken = passwordResetRepository
                 .findTopByUserIdOrderByCreatedAtDesc(user.getId())
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Invalid or expired OTP."));
+                        new InvalidResetException("Invalid or expired OTP."));
         // Check whether the OTP has expired
         if (resetToken.getExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new IllegalArgumentException("Invalid or expired OTP.");
+            throw new InvalidResetException("Invalid or expired OTP.");
         }
         // Check whether the OTP has already been verified
         if (resetToken.isVerified()) {
-            throw new IllegalArgumentException("OTP has already been used.");
+            throw new InvalidResetException("OTP has already been used.");
         }
         // Limit incorrect OTP attempts
         if (resetToken.getAttempts() >= 5) {
-            throw new IllegalArgumentException("Too many incorrect attempts.");
+            throw new InvalidResetException("Too many incorrect attempts.");
         }
         // Compare submitted OTP with the stored hash
         if (!passwordEncoder.matches(request.getOtp(), resetToken.getOtpHash())) {
@@ -153,7 +154,7 @@ public class PasswordResetService {
             resetToken.setAttempts(resetToken.getAttempts() + 1);
             passwordResetRepository.save(resetToken);
 
-            throw new IllegalArgumentException("Invalid or expired OTP.");
+            throw new InvalidResetException("Invalid or expired OTP.");
         }
         // Generate a temporary reset token
         String rawResetToken = generateResetToken();
@@ -182,11 +183,11 @@ public class PasswordResetService {
     public ResetPasswordResponse resetPassword(ResetPasswordRequest request) {
         // Check whether the new password and confirmation match
         if (!request.getNewPassword().equals(request.getConfirmPassword())) {
-            throw new IllegalArgumentException("Passwords do not match.");
+            throw new InvalidResetException("Passwords do not match.");
         }
         if (request.getResetToken() == null ||
                 request.getResetToken().isBlank()) {
-            throw new IllegalArgumentException("Invalid or expired reset token.");
+            throw new InvalidResetException("Invalid or expired reset token.");
         }
         // Hash the reset token received from the frontend
         String resetTokenHash = hashResetToken(request.getResetToken());
@@ -194,21 +195,21 @@ public class PasswordResetService {
         PasswordResetToken resetToken = passwordResetRepository
                 .findByResetTokenHash(resetTokenHash)
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Invalid or expired reset token."));
+                        new InvalidResetException("Invalid or expired reset token."));
         // Ensure the OTP was successfully verified
         if (!resetToken.isVerified()) {
-            throw new IllegalArgumentException("Invalid or expired reset token.");
+            throw new InvalidResetException("Invalid or expired reset token.");
         }
         // Check whether the reset token has expired
         if (resetToken.getResetTokenExpiresAt() == null ||
                 resetToken.getResetTokenExpiresAt().isBefore(LocalDateTime.now())) {
 
-            throw new IllegalArgumentException("Invalid or expired reset token.");
+            throw new InvalidResetException("Invalid or expired reset token.");
         }
         // Find the account associated with this reset request
         User user = userRepository.findById(resetToken.getUserId())
                 .orElseThrow(() ->
-                        new IllegalArgumentException("User account not found."));
+                        new InvalidResetException("User account not found."));
         // Hash the new password
         String newPasswordHash = passwordEncoder.encode(request.getNewPassword());
 
@@ -220,7 +221,6 @@ public class PasswordResetService {
         // Invalidate the reset token after successful use
         resetToken.setResetTokenHash(null);
         resetToken.setResetTokenExpiresAt(null);
-        resetToken.setVerified(false);
 
 // Save the updated reset record
         passwordResetRepository.save(resetToken);

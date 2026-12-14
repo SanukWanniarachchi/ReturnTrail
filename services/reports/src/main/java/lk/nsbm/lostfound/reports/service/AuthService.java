@@ -13,6 +13,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import lk.nsbm.lostfound.reports.config.JwtService;
 
+import lk.nsbm.lostfound.reports.exception.ValidationException;
+import lk.nsbm.lostfound.reports.exception.ConflictException;
+import lk.nsbm.lostfound.reports.exception.InvalidCredentialsException;
+
 @Service
 public class AuthService {
     private final UserRepository userRepository;
@@ -28,35 +32,35 @@ public class AuthService {
     }
     private void validateStudentId(String studentId) {
         if (studentId == null || !studentId.matches("^\\d{5}$")) {
-            throw new IllegalArgumentException("Student ID must contain exactly 5 digits");
+            throw new ValidationException("Student ID must contain exactly 5 digits");
         }
     }
 
     private void validateStudentEmail(String studentEmail) {
         if (studentEmail == null ||
                 !Pattern.matches("^[A-Za-z0-9._%+-]+@students\\.nsbm\\.ac\\.lk$", studentEmail)) {
-            throw new IllegalArgumentException("Please enter a valid NSBM student email");
+            throw new ValidationException("Please enter a valid NSBM student email");
         }
     }
 
     private void validatePasswordConfirmation(String password, String confirmPassword) {
         if (password == null || password.isBlank()) {
-            throw new IllegalArgumentException("Password cannot be empty");
+            throw new ValidationException("Password cannot be empty");
         }
 
         if (!password.equals(confirmPassword)) {
-            throw new IllegalArgumentException("Passwords do not match");
+            throw new ValidationException("Passwords do not match");
         }
     }
     private void checkStudentIdExists(String studentId) {
         if (userRepository.existsByStudentId(studentId)) {
-            throw new IllegalArgumentException("Student ID is already registered");
+            throw new ConflictException("Student ID is already registered");
         }
     }
 
     private void checkStudentEmailExists(String studentEmail) {
         if (userRepository.existsByStudentEmail(studentEmail)) {
-            throw new IllegalArgumentException("Student email is already registered");
+            throw new ConflictException("Student email is already registered");
         }
     }
     public RegisterResponse registerUser(RegisterRequest request) {
@@ -95,13 +99,13 @@ public class AuthService {
         User user = userRepository
                 .findByStudentId(request.getStudentId())
                 .orElseThrow(() ->
-                        new IllegalArgumentException("Invalid student ID or password"));
+                        new InvalidCredentialsException("Invalid student ID or password"));
 
         if (!passwordEncoder.matches(
                 request.getPassword(),
                 user.getPasswordHash())) {
 
-            throw new IllegalArgumentException("Invalid student ID or password");
+            throw new InvalidCredentialsException("Invalid student ID or password");
         }
 
         return new LoginResponse(

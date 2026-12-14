@@ -1,4 +1,3 @@
-
 package lk.nsbm.lostfound.reports.config;
 
 import org.springframework.context.annotation.Bean;
