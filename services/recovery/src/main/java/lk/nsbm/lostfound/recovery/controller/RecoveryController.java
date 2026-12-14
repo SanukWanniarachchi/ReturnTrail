@@ -5,6 +5,7 @@ import lk.nsbm.lostfound.recovery.dto.CreateRecoveryRequest;
 import lk.nsbm.lostfound.recovery.dto.RecoveryResponse;
 import lk.nsbm.lostfound.recovery.dto.ReviewRecoveryRequest;
 import lk.nsbm.lostfound.recovery.service.RecoveryService;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,8 +24,10 @@ public class RecoveryController {
     @PostMapping
     public ResponseEntity<RecoveryResponse> createRecoveryRequest(
             @AuthenticationPrincipal String userId,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader,
             @Valid @RequestBody CreateRecoveryRequest request) {
-        RecoveryResponse created = recoveryService.createRecoveryRequest(request);
+        String bearerToken = extractBearerToken(authHeader);
+        RecoveryResponse created = recoveryService.createRecoveryRequest(request, userId, bearerToken);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
@@ -33,7 +36,7 @@ public class RecoveryController {
             @AuthenticationPrincipal String userId,
             @PathVariable String recoveryId,
             @Valid @RequestBody ReviewRecoveryRequest request) {
-        RecoveryResponse updated = recoveryService.reviewRecoveryRequest(recoveryId, request);
+        RecoveryResponse updated = recoveryService.reviewRecoveryRequest(recoveryId, request, userId);
         return ResponseEntity.ok(updated);
     }
 
@@ -41,7 +44,14 @@ public class RecoveryController {
     public ResponseEntity<RecoveryResponse> getRecoveryById(
             @AuthenticationPrincipal String userId,
             @PathVariable String recoveryId) {
-        RecoveryResponse response = recoveryService.getRecoveryById(recoveryId);
+        RecoveryResponse response = recoveryService.getRecoveryById(recoveryId, userId);
         return ResponseEntity.ok(response);
+    }
+
+    private String extractBearerToken(String authHeader) {
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            return authHeader.substring(7).trim();
+        }
+        return null;
     }
 }

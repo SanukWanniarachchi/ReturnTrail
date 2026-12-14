@@ -12,38 +12,38 @@ public class RecoveryRequest {
     @Column(name = "recovery_id", nullable = false, updatable = false, length = 36)
     private String recoveryId;
 
-    @Column(name = "match_id", nullable = false)
+    @Column(name = "match_id", nullable = false, length = 36)
     private String matchId;
 
-    @Column(name = "lost_report_id")
+    @Column(name = "lost_report_id", nullable = false, length = 36)
     private String lostReportId;
 
-    @Column(name = "found_report_id")
+    @Column(name = "found_report_id", nullable = false, length = 36)
     private String foundReportId;
 
-    @Column(name = "lost_owner_id")
+    @Column(name = "lost_owner_id", nullable = false, length = 36)
     private String lostOwnerId;
 
-    @Column(name = "found_owner_id")
+    @Column(name = "found_owner_id", nullable = false, length = 36)
     private String foundOwnerId;
 
-    @Column(name = "ownership_detail", length = 1000)
+    @Column(name = "ownership_detail", nullable = false, columnDefinition = "TEXT")
     private String ownershipDetail;
 
-    @Column(name = "ownership_verified")
+    @Transient
     private Boolean ownershipVerified;
 
-    @Column(name = "share_contact")
+    @Transient
     private Boolean shareContact;
 
-    @Column(name = "contact_number", length = 50)
+    @Column(name = "contact_number", length = 20)
     private String contactNumber;
 
     @Column(name = "contact_shared", nullable = false)
     private Boolean contactShared = false;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false, length = 40)
+    @Column(name = "status", nullable = false, length = 20)
     private RecoveryStatus status;
 
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -58,8 +58,12 @@ public class RecoveryRequest {
             this.recoveryId = UUID.randomUUID().toString();
         }
         Instant now = Instant.now();
-        this.createdAt = now;
-        this.updatedAt = now;
+        if (this.createdAt == null) {
+            this.createdAt = now;
+        }
+        if (this.updatedAt == null) {
+            this.updatedAt = now;
+        }
         if (this.contactShared == null) {
             this.contactShared = false;
         }
