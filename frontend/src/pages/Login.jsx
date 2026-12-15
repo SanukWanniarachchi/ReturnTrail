@@ -14,13 +14,18 @@ const tiles = [
 export default function Login() {
     const [msg, setMsg] = useState({ text: '', ok: false })
 
-    function onSubmit(e) {
+function onSubmit(e) {
     e.preventDefault()
+
     const f = new FormData(e.target)
     const r = loginUser(f.get('studentId'), f.get('password'))
-    setMsg({ ok: r.ok, text: r.ok ? `Welcome back, ${r.name}!` : r.error })
-    // TODO: navigate('/dashboard') when you build it
+
+    if (r.ok) {
+        window.location.assign('/')
+    } else {
+        setMsg({ ok: false, text: r.error })
     }
+}
 
     return (
     <Shell

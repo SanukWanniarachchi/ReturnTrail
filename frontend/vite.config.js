@@ -1,17 +1,28 @@
-import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
 
-// https://vite.dev/config/
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
 export default defineConfig({
-  devtools: {
-    // Remove this `apply` property to enable devtools for build as well
-    apply: 'serve',
-  },
   plugins: [react()],
-  server: {
-  proxy: {
-    '/api/auth': 'http://localhost:8081',
-    '/api/reports': 'http://localhost:8081',
+
+  build: {
+    rollupOptions: {
+      input: {
+        main: 'index.html',
+        login: 'login.html',
+      },
+    },
   },
-},
+
+  server: {
+    proxy: {
+      '/api/auth': 'http://localhost:8081',
+      '/api/reports': 'http://localhost:8081',
+
+      // Keep Sanuk's other proxy entries here
+    },
+  },
 })
+
+
+
