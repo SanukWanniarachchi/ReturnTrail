@@ -83,6 +83,19 @@ class MatchingApiTest {
                 .andExpect(jsonPath("$[1].similarityScore", closeTo(0.0, 1e-9)));
     }
 
+    @Test void reportWithTwoItemsMatchesEachItemFully() throws Exception {
+        // the combined "black wallet and red umbrella" text embeds halfway between the two items
+        when(gemini.embed(contains("Item: black wallet and red umbrella"))).thenReturn(List.of(0.7071, 0.7071, 0.0));
+        call("""
+             {"source":{"reportId":"L1","itemName":"black wallet and red umbrella","category":"wallet"},
+              "candidates":[
+                {"reportId":"F1","itemName":"black wallet","category":"wallet"},
+                {"reportId":"F2","itemName":"red umbrella","category":"umbrella"}]}""", TOKEN)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].similarityScore", closeTo(100.0, 1e-9)))
+                .andExpect(jsonPath("$[1].similarityScore", closeTo(100.0, 1e-9)));
+    }
+
     @Test void repeatedTextIsEmbeddedOnceThanksToCache() throws Exception {
         call(VALID_BODY, TOKEN).andExpect(status().isOk());
         call(VALID_BODY, TOKEN).andExpect(status().isOk());

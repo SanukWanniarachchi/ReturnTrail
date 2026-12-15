@@ -25,14 +25,22 @@ public class MatchingService {
     }
 
     public List<SimilarityResult> score(SimilarityRequest request) {
-        var source = embeddings.get(request.source());
+        var source = embed(request.source());
         return request.candidates().stream().map(item -> {
-            var candidate = embeddings.get(item);
-            // vectors of different length mean Gemini returned something unexpected: treat as AI failure
-            if (candidate.size() != source.size()) throw new AiUnavailableException();
-            double cosine = cosine(source, candidate);
+            // a report may list several items ("wallet and phone"): score by the best-matching pair of parts
+            double cosine = Double.NEGATIVE_INFINITY;
+            for (var candidate : embed(item))
+                for (var part : source) {
+                    // vectors of different length mean Gemini returned something unexpected: treat as AI failure
+                    if (candidate.size() != part.size()) throw new AiUnavailableException();
+                    cosine = Math.max(cosine, cosine(part, candidate));
+                }
             return new SimilarityResult(item.reportId(), cosine, scale(cosine));
         }).toList();
+    }
+
+    private List<List<Double>> embed(SimilarityRequest.Item item) {
+        return item.texts().stream().map(embeddings::get).toList();
     }
 
     /** similarityScore = (cosine - floor) / (ceiling - floor) * 100, limited to 0-100. */
