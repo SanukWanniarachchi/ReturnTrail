@@ -1,11 +1,11 @@
 package com.nsbm.matching_service.controller;
 
-import com.nsbm.matching_service.dto.MatchRequest;
 import com.nsbm.matching_service.entity.MatchingResult;
 import com.nsbm.matching_service.service.MatchingService;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -21,68 +21,55 @@ public class MatchingController {
         this.matchingService = matchingService;
     }
 
-    // Calculate Match
-    @PostMapping("/calculate")
-    public ResponseEntity<?> calculateMatch(
-            @RequestBody MatchRequest request) {
+    @GetMapping
+    public ResponseEntity<?> getMatches(
+            @RequestParam String reportId,
+            Authentication authentication) {
 
         try {
+            List<MatchingResult> matches =
+                    matchingService.calculateMatchesForOwner(
+                            reportId,
+                            authentication.getName()
+                    );
 
-            MatchingResult result = matchingService.createMatch(
-                    request.getLostReportId(),
-                    request.getFoundReportId(),
-                    request.getLostItem(),
-                    request.getFoundItem(),
-                    request.getLostCategory(),
-                    request.getFoundCategory(),
-                    request.getLostDescription(),
-                    request.getFoundDescription(),
-                    request.getLostColour(),
-                    request.getFoundColour(),
-                    request.getLostLocation(),
-                    request.getFoundLocation(),
-                    request.getLostDate(),
-                    request.getFoundDate(),
-                    request.getUrgencyScore(),
-                    request.getImportanceScore(),
-                    request.getValueScore(),
-                    request.getAgeScore()
-            );
+            List<Map<String, Object>> response = matches.stream()
+                    .map(match -> Map.<String, Object>of(
+                            "id", match.getId(),
+                            "lostReportId", match.getLostReportId(),
+                            "foundReportId", match.getFoundReportId(),
+                            "score", match.getFinalScore().intValue()
+                    ))
+                    .toList();
 
-            return ResponseEntity.status(HttpStatus.CREATED).body(result);
+            return ResponseEntity.ok(response);
+
+        } catch (SecurityException e) {
+
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of(
+                            "code", "FORBIDDEN",
+                            "message", e.getMessage(),
+                            "fieldErrors", Map.of()
+                    ));
 
         } catch (IllegalArgumentException e) {
 
-            HttpStatus status = e.getMessage().contains("already exists")
-                    ? HttpStatus.CONFLICT
-                    : HttpStatus.BAD_REQUEST;
-
-            return ResponseEntity.status(status).body(
-                    Map.of("error", e.getMessage())
-            );
-
-        } catch (Exception e) {
-
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "An unexpected server error occurred."));
-        }
-    }
-
-    // Get Ranked Matches
-    @GetMapping("/ranked")
-    public ResponseEntity<?> getRankedMatches() {
-
-        try {
-
-            List<MatchingResult> matches =
-                    matchingService.getRankedMatches();
-
-            return ResponseEntity.ok(matches);
+            return ResponseEntity.badRequest()
+                    .body(Map.of(
+                            "code", "BAD_REQUEST",
+                            "message", e.getMessage(),
+                            "fieldErrors", Map.of()
+                    ));
 
         } catch (Exception e) {
 
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "Unable to retrieve matching results."));
+                    .body(Map.of(
+                            "code", "INTERNAL_SERVER_ERROR",
+                            "message", "Unable to retrieve matching results.",
+                            "fieldErrors", Map.of()
+                    ));
         }
     }
 }

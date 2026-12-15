@@ -1,158 +1,271 @@
 package com.nsbm.matching_service.service;
 
+import com.nsbm.matching_service.dto.MatchingContextResponse;
 import com.nsbm.matching_service.entity.MatchingResult;
 import com.nsbm.matching_service.repository.MatchingResultRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.UUID;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java.time.LocalDate;
+import java.util.Locale;
+import java.util.UUID;
 
 @Service
 public class MatchingService {
 
-    private final SimilarityScoringService similarityScoringService;
-    private final PriorityScoringService priorityScoringService;
+    private final ReportsClient reportsClient;
     private final MatchingResultRepository matchingResultRepository;
 
     public MatchingService(
-            SimilarityScoringService similarityScoringService,
-            PriorityScoringService priorityScoringService,
+            ReportsClient reportsClient,
             MatchingResultRepository matchingResultRepository) {
 
-        this.similarityScoringService = similarityScoringService;
-        this.priorityScoringService = priorityScoringService;
+        this.reportsClient = reportsClient;
         this.matchingResultRepository = matchingResultRepository;
     }
 
-    public MatchingResult createMatch(
+    // Calculate matches for a report
+    public List<MatchingResult> calculateMatches(String reportId) {
+
+        if (reportId == null || reportId.isBlank()) {
+            throw new IllegalArgumentException("Report ID is required.");
+        }
+
+        MatchingContextResponse context =
+                reportsClient.getMatchingContext(reportId);
+
+        return calculateMatchesFromContext(context);
+    }
+
+    // Verify report ownership before calculating matches
+    public List<MatchingResult> calculateMatchesForOwner(
+            String reportId,
+            String userId) {
+
+        if (reportId == null || reportId.isBlank()) {
+            throw new IllegalArgumentException("Report ID is required.");
+        }
+
+        MatchingContextResponse context =
+                reportsClient.getMatchingContext(reportId);
+
+        if (context == null || context.source() == null) {
+            throw new IllegalArgumentException("Report not found.");
+        }
+
+        if (userId == null
+                || userId.isBlank()
+                || !userId.equals(context.source().ownerId())) {
+
+            throw new SecurityException(
+                    "You are not authorized to view this report's matches."
+            );
+        }
+
+        return calculateMatchesFromContext(context);
+    }
+
+    // Process source report and candidate reports
+    private List<MatchingResult> calculateMatchesFromContext(
+            MatchingContextResponse context) {
+
+        if (context == null || context.source() == null) {
+            throw new IllegalArgumentException("Report not found.");
+        }
+
+        MatchingContextResponse.Entry source = context.source();
+
+        if (!"OPEN".equalsIgnoreCase(source.status())) {
+            return List.of();
+        }
+
+        if (!"LOST".equalsIgnoreCase(source.reportType())
+                && !"FOUND".equalsIgnoreCase(source.reportType())) {
+
+            throw new IllegalArgumentException("Invalid report type.");
+        }
+
+        if (context.candidates() == null) {
+            return List.of();
+        }
+
+        List<MatchingResult> results = new ArrayList<>();
+
+        for (MatchingContextResponse.Entry candidate : context.candidates()) {
+
+            if (candidate == null || candidate.id() == null) {
+                continue;
+            }
+
+            if (!"OPEN".equalsIgnoreCase(candidate.status())) {
+                continue;
+            }
+
+            if (candidate.ownerId() != null
+                    && candidate.ownerId().equals(source.ownerId())) {
+                continue;
+            }
+
+            String sourceType =
+                    source.reportType().toUpperCase(Locale.ROOT);
+
+            String candidateType = candidate.reportType() == null
+                    ? ""
+                    : candidate.reportType().toUpperCase(Locale.ROOT);
+
+            if (sourceType.equals(candidateType)) {
+                continue;
+            }
+
+            String lostReportId;
+            String foundReportId;
+
+            if ("LOST".equals(sourceType)
+                    && "FOUND".equals(candidateType)) {
+
+                lostReportId = source.id();
+                foundReportId = candidate.id();
+
+            } else if ("FOUND".equals(sourceType)
+                    && "LOST".equals(candidateType)) {
+
+                lostReportId = candidate.id();
+                foundReportId = source.id();
+
+            } else {
+                continue;
+            }
+
+            MatchingResult result = calculateAndSave(
+                    lostReportId,
+                    foundReportId,
+                    source,
+                    candidate
+            );
+
+            if (result != null) {
+                results.add(result);
+            }
+        }
+
+        results.sort(
+                Comparator.comparing(MatchingResult::getFinalScore)
+                        .reversed()
+        );
+
+        return results;
+    }
+
+    // Calculate scores and save matching result
+    private MatchingResult calculateAndSave(
             String lostReportId,
             String foundReportId,
-            String lostItem,
-            String foundItem,
-            String lostCategory,
-            String foundCategory,
-            String lostDescription,
-            String foundDescription,
-            String lostColour,
-            String foundColour,
-            String lostLocation,
-            String foundLocation,
-            LocalDate lostDate,
-            LocalDate foundDate,
-            double urgencyScore,
-            double importanceScore,
-            double valueScore,
-            double ageScore) {
+            MatchingContextResponse.Entry first,
+            MatchingContextResponse.Entry second) {
 
-        // 1. Validate Report IDs
-        if (lostReportId == null || lostReportId.isBlank()
-                || foundReportId == null || foundReportId.isBlank()) {
+        MatchingContextResponse.Entry lost =
+                "LOST".equalsIgnoreCase(first.reportType())
+                        ? first : second;
 
-            throw new IllegalArgumentException(
-                    "Lost Report ID and Found Report ID are required."
-            );
+        MatchingContextResponse.Entry found =
+                "FOUND".equalsIgnoreCase(first.reportType())
+                        ? first : second;
+
+        // Category score: 50 marks
+        double categoryScore =
+                sameText(lost.category(), found.category()) ? 50 : 0;
+
+        // Location score: 30 marks
+        double locationScore =
+                sameText(lost.campusLocation(), found.campusLocation()) ? 30 : 0;
+
+        // Time score: 20 marks
+        double timeScore = 0;
+
+        Instant lostTime = lost.occurredAt();
+        Instant foundTime = found.occurredAt();
+
+        if (lostTime != null && foundTime != null) {
+
+            Duration difference =
+                    Duration.between(lostTime, foundTime).abs();
+
+            if (difference.compareTo(Duration.ofHours(24)) <= 0) {
+                timeScore = 20;
+            }
         }
 
-        // 2. Prevent Duplicate Matches
-        if (matchingResultRepository.existsByLostReportIdAndFoundReportId(
-                lostReportId, foundReportId)) {
-
-            throw new IllegalArgumentException(
-                    "This match already exists."
-            );
-        }
-
-        // 3. Validate Priority Scores
-        validateScore(urgencyScore);
-        validateScore(importanceScore);
-        validateScore(valueScore);
-        validateScore(ageScore);
-
-        // 4. Calculate Similarity Score
-        double similarityScore =
-                similarityScoringService.calculateSimilarity(
-                        lostItem,
-                        foundItem,
-                        lostCategory,
-                        foundCategory,
-                        lostDescription,
-                        foundDescription,
-                        lostColour,
-                        foundColour,
-                        lostLocation,
-                        foundLocation,
-                        lostDate,
-                        foundDate
-                );
-
-        // 5. Calculate Priority Score
-        double priorityScore =
-                priorityScoringService.calculatePriority(
-                        urgencyScore,
-                        importanceScore,
-                        valueScore,
-                        ageScore
-                );
-
-        // 6. Calculate Final Match Score
         double finalScore =
-                (similarityScore * 0.7)
-                        + (priorityScore * 0.3);
+                categoryScore + locationScore + timeScore;
 
-        // 7. Determine Match Level
-        String matchLevel;
+        var existing = matchingResultRepository
+                .findByLostReportIdAndFoundReportId(
+                        lostReportId,
+                        foundReportId
+                );
 
-        if (finalScore >= 80) {
-            matchLevel = "HIGH";
-        } else if (finalScore >= 60) {
-            matchLevel = "MEDIUM";
-        } else if (finalScore >= 40) {
-            matchLevel = "LOW";
-        } else {
-            matchLevel = "WEAK";
+        if (finalScore < 50) {
+            existing.ifPresent(matchingResultRepository::delete);
+            return null;
         }
 
-        // 8. Create Matching Result
-        MatchingResult result = new MatchingResult();
+        // Reuse existing match ID if the pair already exists
+        MatchingResult result = existing.orElseGet(() -> {
 
-        result.setId(UUID.randomUUID().toString());
-        result.setLostReportId(lostReportId);
-        result.setFoundReportId(foundReportId);
+            MatchingResult newResult = new MatchingResult();
 
-        result.setSimilarityScore(
-                BigDecimal.valueOf(similarityScore)
-        );
+            newResult.setId(UUID.randomUUID().toString());
+            newResult.setLostReportId(lostReportId);
+            newResult.setFoundReportId(foundReportId);
 
-        result.setPriorityScore(
-                BigDecimal.valueOf(priorityScore)
-        );
+            return newResult;
+        });
 
-        result.setFinalScore(
-                BigDecimal.valueOf(finalScore)
-        );
+        result.setCategoryScore(BigDecimal.valueOf(categoryScore));
+        result.setLocationScore(BigDecimal.valueOf(locationScore));
+        result.setTimeScore(BigDecimal.valueOf(timeScore));
 
-        result.setMatchLevel(matchLevel);
+        result.setSimilarityScore(BigDecimal.valueOf(finalScore));
 
-        // 9. Save Result to Database
+        // Retained for existing database compatibility
+        result.setPriorityScore(BigDecimal.ZERO);
+
+        result.setFinalScore(BigDecimal.valueOf(finalScore));
+        result.setMatchLevel(determineMatchLevel(finalScore));
+
         return matchingResultRepository.save(result);
     }
 
-    // 10. Validate Score Range
-    private void validateScore(double score) {
+    // Compare text values without case sensitivity
+    private boolean sameText(String first, String second) {
 
-        if (!Double.isFinite(score) || score < 0 || score > 100) {
+        return first != null
+                && second != null
+                && !first.isBlank()
+                && !second.isBlank()
+                && first.trim().equalsIgnoreCase(second.trim());
+    }
 
-            throw new IllegalArgumentException(
-                    "Scores must be between 0 and 100."
-            );
+    // Determine match level
+    private String determineMatchLevel(double score) {
+
+        if (score >= 80) {
+            return "HIGH";
+        } else if (score >= 60) {
+            return "MEDIUM";
+        } else {
+            return "LOW";
         }
     }
 
-    // 11. Retrieve Matches in Descending Order
+    // Retrieve ranked matches
     public List<MatchingResult> getRankedMatches() {
 
-        return matchingResultRepository.findAllByOrderByFinalScoreDesc();
+        return matchingResultRepository
+                .findAllByOrderByFinalScoreDesc();
     }
 }

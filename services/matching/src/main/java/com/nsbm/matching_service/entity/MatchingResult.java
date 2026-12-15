@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import org.hibernate.annotations.CreationTimestamp;
 
-
 @Entity
 @Table(name = "matching_results")
 public class MatchingResult {
@@ -26,6 +25,15 @@ public class MatchingResult {
     @Column(name = "priority_score", nullable = false, precision = 5, scale = 2)
     private BigDecimal priorityScore;
 
+    @Column(name = "category_score", nullable = false, precision = 5, scale = 2)
+    private BigDecimal categoryScore;
+
+    @Column(name = "location_score", nullable = false, precision = 5, scale = 2)
+    private BigDecimal locationScore;
+
+    @Column(name = "time_score", nullable = false, precision = 5, scale = 2)
+    private BigDecimal timeScore;
+
     @Column(name = "final_score", nullable = false, precision = 5, scale = 2)
     private BigDecimal finalScore;
 
@@ -36,9 +44,9 @@ public class MatchingResult {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-
     public MatchingResult() {
     }
+
     public String getId() {
         return id;
     }
@@ -79,6 +87,30 @@ public class MatchingResult {
         this.priorityScore = priorityScore;
     }
 
+    public BigDecimal getCategoryScore() {
+        return categoryScore;
+    }
+
+    public void setCategoryScore(BigDecimal categoryScore) {
+        this.categoryScore = categoryScore;
+    }
+
+    public BigDecimal getLocationScore() {
+        return locationScore;
+    }
+
+    public void setLocationScore(BigDecimal locationScore) {
+        this.locationScore = locationScore;
+    }
+
+    public BigDecimal getTimeScore() {
+        return timeScore;
+    }
+
+    public void setTimeScore(BigDecimal timeScore) {
+        this.timeScore = timeScore;
+    }
+
     public BigDecimal getFinalScore() {
         return finalScore;
     }
@@ -102,5 +134,4 @@ public class MatchingResult {
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
-
 }

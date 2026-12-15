@@ -1,10 +1,10 @@
 package com.nsbm.matching_service;
 
+import com.nsbm.matching_service.dto.MatchingContextResponse;
 import com.nsbm.matching_service.entity.MatchingResult;
 import com.nsbm.matching_service.repository.MatchingResultRepository;
 import com.nsbm.matching_service.service.MatchingService;
-import com.nsbm.matching_service.service.PriorityScoringService;
-import com.nsbm.matching_service.service.SimilarityScoringService;
+import com.nsbm.matching_service.service.ReportsClient;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,22 +13,19 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class MatchingServiceTest {
 
     @Mock
-    private SimilarityScoringService similarityScoringService;
-
-    @Mock
-    private PriorityScoringService priorityScoringService;
+    private ReportsClient reportsClient;
 
     @Mock
     private MatchingResultRepository matchingResultRepository;
@@ -36,84 +33,129 @@ class MatchingServiceTest {
     @InjectMocks
     private MatchingService matchingService;
 
+    private MatchingContextResponse createContext(
+            String sourceId,
+            String sourceType,
+            String sourceStatus,
+            String sourceOwner,
+            String candidateId,
+            String candidateType,
+            String candidateStatus,
+            String candidateOwner,
+            String category,
+            String location,
+            Instant occurredAt
+    ) {
+        MatchingContextResponse.Entry source =
+                new MatchingContextResponse.Entry(
+                        sourceId,
+                        "Laptop",
+                        sourceType,
+                        category,
+                        location,
+                        occurredAt,
+                        sourceStatus,
+                        sourceOwner
+                );
+
+        MatchingContextResponse.Entry candidate =
+                new MatchingContextResponse.Entry(
+                        candidateId,
+                        "Laptop",
+                        candidateType,
+                        category,
+                        location,
+                        occurredAt,
+                        candidateStatus,
+                        candidateOwner
+                );
+
+        return new MatchingContextResponse(
+                source,
+                List.of(candidate)
+        );
+    }
+
     @Test
-    void testCreateMatchSuccessfully() {
+    void shouldSaveMatchWhenScoreIsAtLeast50() {
+
+        Instant time = Instant.parse("2026-12-15T10:00:00Z");
+
+        MatchingContextResponse context = createContext(
+                "lost-1", "LOST", "OPEN", "user-1",
+                "found-1", "FOUND", "OPEN", "user-2",
+                "Electronics", "Library", time
+        );
+
+        when(reportsClient.getMatchingContext("lost-1"))
+                .thenReturn(context);
 
         when(matchingResultRepository
-                .existsByLostReportIdAndFoundReportId(
-                        "LOST001", "FOUND001"))
-                .thenReturn(false);
-
-        when(similarityScoringService.calculateSimilarity(
-                anyString(), anyString(),
-                anyString(), anyString(),
-                anyString(), anyString(),
-                anyString(), anyString(),
-                anyString(), anyString(),
-                any(LocalDate.class), any(LocalDate.class)))
-                .thenReturn(80.0);
-
-        when(priorityScoringService.calculatePriority(
-                anyDouble(), anyDouble(),
-                anyDouble(), anyDouble()))
-                .thenReturn(70.0);
+                .findByLostReportIdAndFoundReportId("lost-1", "found-1"))
+                .thenReturn(Optional.empty());
 
         when(matchingResultRepository.save(any(MatchingResult.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        MatchingResult result = matchingService.createMatch(
-                "LOST001", "FOUND001",
-                "Phone", "Phone",
-                "Electronics", "Electronics",
-                "Black phone", "Black phone",
-                "Black", "Black",
-                "Library", "Library",
-                LocalDate.now(), LocalDate.now(),
-                90, 80, 70, 60
-        );
+        List<MatchingResult> results =
+                matchingService.calculateMatchesForOwner("lost-1", "user-1");
 
-        assertNotNull(result);
-        assertNotNull(result.getId());
-
-        assertEquals(
-                new BigDecimal("80.0"),
-                result.getSimilarityScore()
-        );
-
-        assertEquals(
-                new BigDecimal("70.0"),
-                result.getPriorityScore()
-        );
-
-        assertEquals(
-                new BigDecimal("77.0"),
-                result.getFinalScore()
-        );
-
-        assertEquals("MEDIUM", result.getMatchLevel());
+        assertEquals(1, results.size());
+        assertEquals(100, results.get(0).getFinalScore().intValue());
 
         verify(matchingResultRepository).save(any(MatchingResult.class));
     }
 
     @Test
-    void testDuplicateMatchRejected() {
+    void shouldReuseExistingMatchIdWhenPairIsRankedAgain() {
+
+        Instant time = Instant.parse("2026-12-15T10:00:00Z");
+
+        MatchingContextResponse context = createContext(
+                "lost-1", "LOST", "OPEN", "user-1",
+                "found-1", "FOUND", "OPEN", "user-2",
+                "Electronics", "Library", time
+        );
+
+        MatchingResult existingMatch = new MatchingResult();
+        existingMatch.setId("existing-match-id");
+
+        when(reportsClient.getMatchingContext("lost-1"))
+                .thenReturn(context);
 
         when(matchingResultRepository
-                .existsByLostReportIdAndFoundReportId(
-                        "LOST001", "FOUND001"))
-                .thenReturn(true);
+                .findByLostReportIdAndFoundReportId("lost-1", "found-1"))
+                .thenReturn(Optional.of(existingMatch));
+
+        when(matchingResultRepository.save(any(MatchingResult.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        List<MatchingResult> results =
+                matchingService.calculateMatchesForOwner("lost-1", "user-1");
+
+        assertEquals(1, results.size());
+        assertEquals("existing-match-id", results.get(0).getId());
+    }
+
+    @Test
+    void shouldRejectRequestFromDifferentOwner() {
+
+        Instant time = Instant.parse("2026-12-15T10:00:00Z");
+
+        MatchingContextResponse context = createContext(
+                "lost-1", "LOST", "OPEN", "user-1",
+                "found-1", "FOUND", "OPEN", "user-2",
+                "Electronics", "Library", time
+        );
+
+        when(reportsClient.getMatchingContext("lost-1"))
+                .thenReturn(context);
 
         assertThrows(
-                IllegalArgumentException.class,
-                () -> matchingService.createMatch(
-                        "LOST001", "FOUND001",
-                        "Phone", "Phone",
-                        "Electronics", "Electronics",
-                        "Black phone", "Black phone",
-                        "Black", "Black",
-                        "Library", "Library",
-                        LocalDate.now(), LocalDate.now(),
-                        90, 80, 70, 60
+                SecurityException.class,
+                () -> matchingService.calculateMatchesForOwner(
+                        "lost-1",
+                        "different-user"
                 )
         );
 
@@ -122,72 +164,25 @@ class MatchingServiceTest {
     }
 
     @Test
-    void testInvalidPriorityScoreRejected() {
+    void shouldReturnNoMatchesForReturnedReport() {
 
-        when(matchingResultRepository
-                .existsByLostReportIdAndFoundReportId(
-                        "LOST001", "FOUND001"))
-                .thenReturn(false);
+        Instant time = Instant.parse("2026-12-15T10:00:00Z");
 
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> matchingService.createMatch(
-                        "LOST001", "FOUND001",
-                        "Phone", "Phone",
-                        "Electronics", "Electronics",
-                        "Black phone", "Black phone",
-                        "Black", "Black",
-                        "Library", "Library",
-                        LocalDate.now(), LocalDate.now(),
-                        101, 80, 70, 60
-                )
+        MatchingContextResponse context = createContext(
+                "lost-1", "LOST", "RETURNED", "user-1",
+                "found-1", "FOUND", "OPEN", "user-2",
+                "Electronics", "Library", time
         );
-    }
 
-    @Test
-    void testInvalidReportIdRejected() {
-
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> matchingService.createMatch(
-                        "", "FOUND001",
-                        "Phone", "Phone",
-                        "Electronics", "Electronics",
-                        "Black phone", "Black phone",
-                        "Black", "Black",
-                        "Library", "Library",
-                        LocalDate.now(), LocalDate.now(),
-                        90, 80, 70, 60
-                )
-        );
-    }
-
-    @Test
-    void testGetRankedMatches() {
-
-        MatchingResult first = new MatchingResult();
-        first.setFinalScore(new BigDecimal("95.0"));
-
-        MatchingResult second = new MatchingResult();
-        second.setFinalScore(new BigDecimal("80.0"));
-
-        when(matchingResultRepository
-                .findAllByOrderByFinalScoreDesc())
-                .thenReturn(List.of(first, second));
+        when(reportsClient.getMatchingContext("lost-1"))
+                .thenReturn(context);
 
         List<MatchingResult> results =
-                matchingService.getRankedMatches();
+                matchingService.calculateMatchesForOwner("lost-1", "user-1");
 
-        assertEquals(2, results.size());
+        assertTrue(results.isEmpty());
 
-        assertEquals(
-                new BigDecimal("95.0"),
-                results.get(0).getFinalScore()
-        );
-
-        assertEquals(
-                new BigDecimal("80.0"),
-                results.get(1).getFinalScore()
-        );
+        verify(matchingResultRepository, never())
+                .save(any(MatchingResult.class));
     }
 }
