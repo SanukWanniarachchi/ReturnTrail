@@ -1,6 +1,0 @@
-spring:
-  application:
-    name: recovery
-
-server:
-  port: 8083
