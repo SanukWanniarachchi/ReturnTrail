@@ -1,0 +1,619 @@
+{
+  "info": {
+    "name": "ReturnTrail Reports API",
+    "description": "Backend Developer 2 Reports API collection. Set accessToken and internalServiceToken locally. Select a PNG or JPEG image of 1 MiB or less in each photo upload request. Run the requests in order. The internal return flow generates a fictional recovery UUID when recoveryId is blank; use a real Recovery ID for cross-service testing.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Public Reports API",
+      "item": [
+        {
+          "name": "Upload found photo 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/reports/photos",
+            "description": "Select a valid PNG or JPEG file in the file field. The upload limit is 1 MiB."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('photo upload returns 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('response contains photoId', function () { pm.expect(body.photoId).to.be.a('string').and.not.empty; });",
+                  "pm.collectionVariables.set('photoId1', body.photoId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload found photo 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/reports/photos",
+            "description": "Select a second valid PNG or JPEG file. Its photoId is saved for the report creation request."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('photo upload returns 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('response contains photoId', function () { pm.expect(body.photoId).to.be.a('string').and.not.empty; });",
+                  "pm.collectionVariables.set('photoId2', body.photoId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create found report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemName\": \"Fictional earbuds\",\n  \"reportType\": \"FOUND\",\n  \"category\": \"ELECTRONICS\",\n  \"campusLocation\": \"Fictional Library\",\n  \"occurredAt\": \"2026-12-12T13:30:00+05:30\",\n  \"description\": \"Fictional Postman test report.\",\n  \"photoIds\": [\"{{photoId1}}\", \"{{photoId2}}\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/reports"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('report creation returns 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('response is a saved FOUND summary', function () { pm.expect(body.id).to.be.a('string').and.not.empty; pm.expect(body.reportType).to.eql('FOUND'); pm.expect(body.status).to.eql('OPEN'); });",
+                  "pm.collectionVariables.set('reportId', body.id);",
+                  "pm.collectionVariables.set('foundReportId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create lost report without photos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemName\": \"Fictional lost wallet\",\n  \"reportType\": \"LOST\",\n  \"category\": \"PERSONAL_ITEMS\",\n  \"campusLocation\": \"Fictional Student Centre\",\n  \"occurredAt\": \"2026-12-12T09:15:00+05:30\",\n  \"description\": \"Fictional Postman test report.\",\n  \"photoIds\": []\n}"
+            },
+            "url": "{{baseUrl}}/api/reports"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('report creation returns 201', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test('response is a saved LOST summary', function () { pm.expect(body.id).to.be.a('string').and.not.empty; pm.expect(body.reportType).to.eql('LOST'); pm.expect(body.status).to.eql('OPEN'); });",
+                  "pm.collectionVariables.set('reportId', body.id);",
+                  "pm.collectionVariables.set('lostReportId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get campus feed",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('feed returns 200 with an array', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });",
+                  "pm.test('feed entries use the report summary fields', function () { const body = pm.response.json(); if (body.length) { pm.expect(body[0]).to.have.all.keys('id', 'itemName', 'reportType', 'category', 'campusLocation', 'occurredAt', 'status'); } });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search by item name or campus location",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports?q=Fictional%20earbuds"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('search returns 200 with an array', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });",
+                  "pm.test('search finds the collection-created report', function () { const body = pm.response.json(); pm.expect(body.some((item) => item.id === pm.collectionVariables.get('foundReportId'))).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search by campus location",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports?q=Fictional%20Library"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('location search returns 200 and finds the created report', function () { pm.response.to.have.status(200); const body = pm.response.json(); pm.expect(body).to.be.an('array'); pm.expect(body.some((item) => item.id === pm.collectionVariables.get('foundReportId'))).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter reports by FOUND",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports?reportType=FOUND"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('FOUND filter returns 200 with matching reports', function () { pm.response.to.have.status(200); const body = pm.response.json(); pm.expect(body).to.be.an('array'); pm.expect(body.every((item) => item.reportType === 'FOUND')).to.eql(true); pm.expect(body.some((item) => item.id === pm.collectionVariables.get('foundReportId'))).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject unsupported reportType filter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports?reportType=RETURNED"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('unsupported reportType returns 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('error identifies reportType', function () { pm.expect(pm.response.json().fieldErrors).to.have.property('reportType'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter reports by LOST",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports?reportType=LOST"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('LOST filter returns 200 with matching reports', function () { pm.response.to.have.status(200); const body = pm.response.json(); pm.expect(body).to.be.an('array'); pm.expect(body.every((item) => item.reportType === 'LOST')).to.eql(true); pm.expect(body.some((item) => item.id === pm.collectionVariables.get('lostReportId'))).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get My Reports",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/reports/mine"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('My Reports returns 200 with an array', function () { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.be.an('array'); });",
+                  "pm.test('My Reports includes the reports created in this run', function () { const ids = pm.response.json().map((item) => item.id); pm.expect(ids).to.include(pm.collectionVariables.get('foundReportId')); pm.expect(ids).to.include(pm.collectionVariables.get('lostReportId')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get found report details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports/{{foundReportId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('report details returns 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('details includes description and both photo URLs', function () { pm.expect(body.description).to.be.a('string'); pm.expect(body.photos).to.be.an('array').with.length(2); pm.expect(body.photos.map((photo) => photo.id)).to.include(pm.collectionVariables.get('photoId1')); pm.expect(body.photos.map((photo) => photo.id)).to.include(pm.collectionVariables.get('photoId2')); pm.expect(body.photos.every((photo) => photo.url.startsWith('/api/reports/photos/'))).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "View attached photo 1",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports/photos/{{photoId1}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('photo URL returns 200 with an image content type', function () { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Content-Type')).to.match(/^image\\/(png|jpeg)/); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject FOUND report with only one photo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemName\": \"Fictional invalid found report\",\n  \"reportType\": \"FOUND\",\n  \"category\": \"OTHER\",\n  \"campusLocation\": \"Fictional Test Location\",\n  \"occurredAt\": \"2026-12-12T13:30:00+05:30\",\n  \"description\": \"Expected to fail photo count validation.\",\n  \"photoIds\": [\"{{photoId1}}\"]\n}"
+            },
+            "url": "{{baseUrl}}/api/reports"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('invalid found report returns 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('error uses the shared photoIds field error', function () { pm.expect(pm.response.json().fieldErrors).to.have.property('photoIds'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unauthorized My Reports request",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reports/mine",
+            "description": "Negative check: this request intentionally has no Authorization header."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('unauthenticated My Reports returns 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('error uses the shared error shape', function () { const body = pm.response.json(); pm.expect(body).to.have.property('code'); pm.expect(body).to.have.property('message'); pm.expect(body).to.have.property('fieldErrors'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Internal Service Handoffs",
+      "item": [
+        {
+          "name": "Get matching context for lost report",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Internal-Service-Token",
+                "value": "{{internalServiceToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/internal/reports/{{lostReportId}}/matching-context",
+            "description": "Set internalServiceToken to the value configured for Reports. Candidates must be OPEN opposite-type reports owned by other accounts."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('matching context returns 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('response includes source and candidate arrays', function () { pm.expect(body.source.id).to.eql(pm.collectionVariables.get('lostReportId')); pm.expect(body.candidates).to.be.an('array'); });",
+                  "pm.test('source contains summary fields and ownerId', function () { pm.expect(body.source).to.have.property('ownerId'); pm.expect(body.source).to.have.property('reportType', 'LOST'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject matching context without service token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/internal/reports/{{lostReportId}}/matching-context"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('missing service token returns 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('error uses the shared error shape', function () { const body = pm.response.json(); pm.expect(body).to.have.property('code'); pm.expect(body).to.have.property('message'); pm.expect(body).to.have.property('fieldErrors'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Close linked reports",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Internal-Service-Token",
+                "value": "{{internalServiceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recoveryId\": \"{{recoveryId}}\",\n  \"lostReportId\": \"{{lostReportId}}\",\n  \"foundReportId\": \"{{foundReportId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/internal/reports/return",
+            "description": "When recoveryId is blank, the pre-request script creates a fictional UUID so this Reports-only flow can be tested without Recovery. Set a real Recovery ID for cross-service verification."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('recoveryId')) { pm.collectionVariables.set('recoveryId', pm.variables.replaceIn('{{$guid}}')); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('report return returns 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retry report return for the same recovery",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Internal-Service-Token",
+                "value": "{{internalServiceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recoveryId\": \"{{recoveryId}}\",\n  \"lostReportId\": \"{{lostReportId}}\",\n  \"foundReportId\": \"{{foundReportId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/internal/reports/return"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('same-recovery retry returns 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject return attempt from a different recovery",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Internal-Service-Token",
+                "value": "{{internalServiceToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recoveryId\": \"{{differentRecoveryId}}\",\n  \"lostReportId\": \"{{lostReportId}}\",\n  \"foundReportId\": \"{{foundReportId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/internal/reports/return"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('differentRecoveryId') || pm.collectionVariables.get('differentRecoveryId') === pm.collectionVariables.get('recoveryId')) { pm.collectionVariables.set('differentRecoveryId', pm.variables.replaceIn('{{$guid}}')); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('different recovery returns 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('conflict uses the shared error shape', function () { const body = pm.response.json(); pm.expect(body.code).to.eql('CONFLICT'); pm.expect(body.fieldErrors).to.be.an('object'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "internalServiceToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "photoId1",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "photoId2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reportId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lostReportId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "foundReportId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "recoveryId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "differentRecoveryId",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
