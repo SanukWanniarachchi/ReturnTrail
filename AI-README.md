@@ -122,6 +122,12 @@ ranked matches back to the frontend
 | Matching database module | MySQL | Holds the `matching_results` table. `similarity_score DECIMAL(5,2)` fits the 0–100 score. |
 | Frontend module | 5173 | Calls `/api/matches` only. Never calls 8084: the service token would be exposed in the browser. |
 
+### Service handoffs
+
+| Handoff | Data exchanged |
+|---|---|
+| Matching → Reports | `GET /internal/reports/{id}/matching-context` returns the source report and each candidate with `id`, `itemName`, `reportType`, `category`, `description`, `campusLocation`, `occurredAt`, `status`, and `ownerId`. |
+
 ### How the AI microservice communicates without a database
 
 The AI similarity microservice talks to the application over HTTP, not through a database. It works like a calculator: the Matching microservice sends it the data, it sends back the scores, and it keeps nothing.
@@ -169,9 +175,9 @@ Every internal call uses the header `X-Internal-Service-Token`, but each service
 
 So the Matching service needs **both** values. Generate each with `openssl rand -hex 32` (they can be the same or different). Share them in person or through a private channel, and never commit them.
 
-### Step 2: Reports service, add `description` to the matching context (to do)
+### Step 2: Reports service, add `description` to the matching context (done)
 
-`MatchingContextResponse.Entry` currently returns `id, itemName, reportType, category, campusLocation, occurredAt, status, ownerId`, without `description`. Without it the AI sees only the item name and category. Add the field to the record and to `Entry.from(...)`:
+`MatchingContextResponse.Entry` now returns `id, itemName, reportType, category, description, campusLocation, occurredAt, status, ownerId`. Before this change the AI saw only the item name and category. The change:
 
 ```java
 public record Entry(String id, String itemName, String reportType, String category,
@@ -185,7 +191,7 @@ public record Entry(String id, String itemName, String reportType, String catego
 }
 ```
 
-Update `InternalReportsControllerTest` to match.
+`InternalReportsControllerTest` and `ReportsApiDatabaseTest` check that `description` is returned.
 
 ### Step 3: Matching service, configuration (to do)
 
@@ -288,7 +294,7 @@ Response: `[{"reportId":"<found report id>","cosine":0.83,"similarityScore":92.7
    curl -s http://localhost:8081/internal/reports/<report-uuid>/matching-context \
      -H "X-Internal-Service-Token: $REPORTS_INTERNAL_SERVICE_TOKEN"
    ```
-   The response should list candidates, each with a `description` once Step 2 is done.
+   The response should include `description` for the source report and each candidate.
 3. **End to end:** call the new Matching endpoint for a real report, then `GET http://localhost:8082/api/matches/ranked` and check that the `similarity_score` values come from the AI.
 4. **Fallback:** stop this service and run matching again. It should still return scores (text-based), not an error.
 
