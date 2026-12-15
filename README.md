@@ -142,7 +142,7 @@ A saved report summary and a feed entry have the same shape. My Reports uses thi
 
 | Caller → owner | Internal endpoint | What crosses the boundary |
 |---|---|---|
-| Matching → Reports | `GET /internal/reports/{reportId}/matching-context` | Returns `source` and `candidates`. Each entry contains the report summary fields and `ownerId`. Candidates are open reports of the opposite type from another account. |
+| Matching → Reports | `GET /internal/reports/{reportId}/matching-context` | Returns `source` and `candidates`. Each entry contains the report summary fields, `description` (used by AI matching) and `ownerId`. Candidates are open reports of the opposite type from another account. |
 | Recovery → Matching | `GET /internal/matches/{matchId}` | Returns `id`, both report IDs, and `lostOwnerId` and `foundOwnerId` so Recovery can authorize requests. |
 | Recovery → Reports | `POST /internal/reports/return` | Accepts `recoveryId`, `lostReportId`, and `foundReportId`. Returns `204` after both reports close in one transaction. Retrying the same successful request returns `204`. A different recovery trying to close an already returned report gets `409`. |
 
