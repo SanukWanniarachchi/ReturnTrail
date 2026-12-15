@@ -36,9 +36,9 @@ export default function Register() {
         studentId: f.get('studentId'),
         email: f.get('email'),
         password: f.get('password'),
-        confirm: f.get('confirm'),
-        terms: agreed,
-      })
+        confirmPassword: f.get('confirm'),
+        termsAccepted: agreed,
+})
 
 if (!r.ok)
     return setMsg({
