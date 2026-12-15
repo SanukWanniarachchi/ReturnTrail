@@ -23,17 +23,24 @@ export function errorText(data, fallback = 'Something went wrong.') {
     const details = data?.fieldErrors ? Object.values(data.fieldErrors).map(String) : []
     return details.length ? details.join(' ') : data?.message || fallback
 }
-
-export function registerUser({ fullName, studentId, email, password, confirm, terms }) {
-    return request('/api/auth/register', {
+export async function registerUser({
+    fullName,
     studentId,
-    displayName: fullName,
-    studentEmail: email,
+    email,
     password,
-    confirmPassword: confirm,
-    termsAccepted: terms,
+    confirmPassword,
+    termsAccepted,
+}) {
+    return request('/api/auth/register', {
+        studentId,
+        displayName: fullName,
+        studentEmail: email,
+        password,
+        confirmPassword,
+        termsAccepted,
     })
 }
+
 
 export async function loginUser(studentId, password) {
     const r = await request('/api/auth/login', { studentId, password })

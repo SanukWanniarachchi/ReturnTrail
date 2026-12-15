@@ -1,9 +1,10 @@
+
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Shell from '../components/Shell'
 import Icon from '../components/Icon'
 import PasswordField from '../components/PasswordField'
-import { loginUser } from '../auth'
+import { loginUser, errorText } from '../auth'
 
 const tiles = [
     { icon: 'search', label: 'Search Matches' },
@@ -14,46 +15,74 @@ const tiles = [
 export default function Login() {
     const [msg, setMsg] = useState({ text: '', ok: false })
 
-function onSubmit(e) {
-    e.preventDefault()
+    async function onSubmit(e) {
+        e.preventDefault()
 
-    const f = new FormData(e.target)
-    const r = loginUser(f.get('studentId'), f.get('password'))
+        const f = new FormData(e.target)
 
-    if (r.ok) {
-        window.location.assign('/')
-    } else {
-        setMsg({ ok: false, text: r.error })
-    }
+        try {
+            const r = await loginUser(
+                f.get('studentId'),
+                f.get('password')
+            )
+
+
+if (r.ok) {
+    const user = r.data.user || r.data
+
+    sessionStorage.setItem(
+        'returntrail-user',
+        JSON.stringify({
+            displayName: user.displayName,
+            studentId: user.studentId || f.get('studentId'),
+        })
+    )
+
+    window.location.assign('/')
+} else {
+    setMsg({ ok: false, text: errorText(r.data, 'Login failed.') })
 }
 
+                window.location.assign('/')
+            } else {
+                setMsg({ ok: false, text: r.error })
+            }
+        } catch (error) {
+            setMsg({
+                ok: false,
+                text: error.message || 'Login failed. Please try again.'
+            })
+        }
+    }
+
     return (
-    <Shell
-        heading={<>Lost Something?<br /><b>Found</b> Something?</>}
-        sub="A smarter way to reconnect with your lost belongings at NSBM."
-        tiles={tiles}
-        onSubmit={onSubmit}
-    >
-        <div className="badge"><Icon n="logo" className="" /></div>
+        <Shell
+            heading={<>Lost Something?<br /><b>Found</b> Something?</>}
+            sub="A smarter way to reconnect with your lost belongings at NSBM."
+            tiles={tiles}
+            onSubmit={onSubmit}
+        >
+            <div className="badge"><Icon n="logo" className="" /></div>
             <h2>NSBM ReturnTrail</h2>
-        <div className="divider">Sign in to continue</div>
+            <div className="divider">Sign in to continue</div>
 
-    <label className="field">
-        <Icon n="user" />
-        <input name="studentId" placeholder="NSBM Student ID" autoComplete="username" required />
-    </label>
-    <PasswordField name="password" placeholder="Password" autoComplete="current-password" />
+            <label className="field">
+                <Icon n="user" />
+                <input name="studentId" placeholder="NSBM Student ID" autoComplete="username" required />
+            </label>
 
-        <div className="row">
-            <label><input type="checkbox" defaultChecked />Remember Me</label>
-            <Link to="/forgot-password" className="forgot">Forgot Password?</Link>
-        </div>
+            <PasswordField name="password" placeholder="Password" autoComplete="current-password" />
 
-        <button className="btn primary" type="submit">Login <Icon n="arrow" /></button>
+            <div className="row">
+                <label><input type="checkbox" defaultChecked />Remember Me</label>
+                <Link to="/forgot-password" className="forgot">Forgot Password?</Link>
+            </div>
+
+            <button className="btn primary" type="submit">Login <Icon n="arrow" /></button>
             <div className={`msg ${msg.ok ? 'ok' : 'err'}`} role="status">{msg.text}</div>
             <div className="divider">or</div>
             <Link className="btn ghost" to="/register"><Icon n="user-plus" />Create New Account</Link>
-        <div className="note"><Icon n="shield" />Your data is secure with NSBM</div>
-    </Shell>
+            <div className="note"><Icon n="shield" />Your data is secure with NSBM</div>
+        </Shell>
     )
-}
+

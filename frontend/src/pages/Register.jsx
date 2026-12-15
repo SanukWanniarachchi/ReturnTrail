@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Shell from '../components/Shell'
@@ -18,22 +19,39 @@ export default function Register() {
   const [showTerms, setShowTerms] = useState(false)
   const navigate = useNavigate()
 
-  function onSubmit(e) {
+  async function onSubmit(e) {
     e.preventDefault()
+
     const f = new FormData(e.target)
+
     if (f.get('password') !== f.get('confirm'))
       return setMsg({ ok: false, text: 'Passwords do not match.' })
+
     if (!agreed)
       return setMsg({ ok: false, text: 'Accept the Terms & Conditions to continue.' })
-    const r = registerUser({
-      fullName: f.get('fullName'),
-      studentId: f.get('studentId'),
-      email: f.get('email'),
-      password: f.get('password'),
-    })
-    if (!r.ok) return setMsg({ ok: false, text: r.error })
-    setMsg({ ok: true, text: 'Account created. Taking you to login…' })
-    setTimeout(() => navigate('/'), 1200)
+
+    try {
+      const r = await registerUser({
+        fullName: f.get('fullName'),
+        studentId: f.get('studentId'),
+        email: f.get('email'),
+        password: f.get('password'),
+        confirmPassword: f.get('confirm'),
+        termsAccepted: agreed,
+      })
+
+      if (!r.ok)
+        return setMsg({ ok: false, text: r.error })
+
+      setMsg({ ok: true, text: 'Account created. Taking you to login…' })
+      setTimeout(() => navigate('/'), 1200)
+
+    } catch (error) {
+      setMsg({
+        ok: false,
+        text: error.message || 'Registration failed. Please try again.'
+      })
+    }
   }
 
   return (
@@ -50,10 +68,13 @@ export default function Register() {
 
         <label className="field"><Icon n="user" />
           <input name="fullName" placeholder="Full Name" autoComplete="name" required /></label>
+
         <label className="field"><Icon n="cap" />
           <input name="studentId" placeholder="NSBM Student ID" required /></label>
+
         <label className="field"><Icon n="mail" />
           <input name="email" type="email" placeholder="Student Email Address" autoComplete="email" required /></label>
+
         <PasswordField name="password" placeholder="Password" autoComplete="new-password" />
         <PasswordField name="confirm" placeholder="Confirm Password" autoComplete="new-password" />
 
