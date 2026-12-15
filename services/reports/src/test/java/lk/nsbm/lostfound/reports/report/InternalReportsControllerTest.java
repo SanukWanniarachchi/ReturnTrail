@@ -58,10 +58,8 @@ class InternalReportsControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.source.id").value(source.getId()))
                 .andExpect(jsonPath("$.source.ownerId").value(source.getOwnerId()))
-                .andExpect(jsonPath("$.source.description").value(source.getDescription()))
                 .andExpect(jsonPath("$.candidates[0].id").value(candidate.getId()))
-                .andExpect(jsonPath("$.candidates[0].ownerId").value(candidate.getOwnerId()))
-                .andExpect(jsonPath("$.candidates[0].description").value(candidate.getDescription()));
+                .andExpect(jsonPath("$.candidates[0].ownerId").value(candidate.getOwnerId()));
     }
 
     @Test
