@@ -175,9 +175,9 @@ Every internal call uses the header `X-Internal-Service-Token`, but each service
 
 So the Matching service needs **both** values. Generate each with `openssl rand -hex 32` (they can be the same or different). Share them in person or through a private channel, and never commit them.
 
-### Step 2: Reports service, add `description` to the matching context (done)
+### Step 2: Reports service, add `description` to the matching context (done on this branch)
 
-`MatchingContextResponse.Entry` now returns `id, itemName, reportType, category, description, campusLocation, occurredAt, status, ownerId`. Before this change the AI saw only the item name and category. The change:
+The updated Reports files are on this branch at their real paths under `services/reports/`, ready to merge with `feat/backend/reports-api`. The team `README.md` (Matching → Reports row of the service handoffs table) should also list `description` when merged. `MatchingContextResponse.Entry` now returns `id, itemName, reportType, category, description, campusLocation, occurredAt, status, ownerId`. Before this change the AI saw only the item name and category. The change:
 
 ```java
 public record Entry(String id, String itemName, String reportType, String category,
