@@ -1,6 +1,7 @@
 // DEMO MODE: development only, opened with ?demo. Every /api call is answered with
 // made-up data in the README's shapes. Nothing reaches a server and nothing is saved.
-import { TOKEN_KEY } from './report-views.js'
+import { useState } from 'react'
+import { SIGNED_IN, TOKEN_KEY, USER_KEY } from './session.js'
 
 const report = (id, itemName, reportType, campusLocation, occurredAt, description) =>
   ({ id, itemName, reportType, category: 'ELECTRONICS', campusLocation, occurredAt, status: 'OPEN', description, photos: [] })
@@ -87,27 +88,32 @@ window.fetch = async (input, options = {}) => {
 // Saved request lists from an earlier demo would point at requests that no longer exist.
 for (const who of ['owner', 'finder']) localStorage.removeItem('returntrail-requests:demo-' + who)
 sessionStorage.setItem(TOKEN_KEY, token('owner'))
-sessionStorage.setItem('returntrail-user', JSON.stringify({ displayName: 'Demo Owner', studentId: '00000' }))
+sessionStorage.setItem(USER_KEY, JSON.stringify({ displayName: 'Demo Owner', studentId: '00000' }))
 
-const bar = document.createElement('div')
-bar.className = 'demo-bar'
-bar.append('Demo mode: made-up data, nothing is saved. Viewing as')
-for (const who of ['owner', 'finder']) {
-  const choice = document.createElement('button')
-  choice.type = 'button'
-  choice.textContent = who === 'owner' ? 'Owner' : 'Finder'
-  choice.setAttribute('aria-pressed', String(who === 'owner'))
-  choice.addEventListener('click', () => {
+// The Owner / Finder switch under the header.
+export function DemoBar() {
+  const [who, setWho] = useState('owner')
+
+  function choose(next) {
     // The finder opens the owner's requests by ID in the real app; demo mode does it for you.
-    sessionStorage.setItem(TOKEN_KEY, token(who))
-    if (who === 'finder') {
+    sessionStorage.setItem(TOKEN_KEY, token(next))
+    if (next === 'finder') {
       const list = recoveries.map(item => ({ id: item.id, matchId: item.matchId, itemName: 'Wireless earphones', owner: false }))
         .filter(item => item.matchId === 'match-1')
       localStorage.setItem('returntrail-requests:demo-finder', JSON.stringify(list))
     }
-    for (const other of bar.querySelectorAll('button')) other.setAttribute('aria-pressed', String(other === choice))
-    window.dispatchEvent(new CustomEvent('returntrail:signed-in'))
-  })
-  bar.append(choice)
+    setWho(next)
+    window.dispatchEvent(new CustomEvent(SIGNED_IN))
+  }
+
+  return (
+    <div className="demo-bar">
+      Demo mode: made-up data, nothing is saved. Viewing as
+      {['owner', 'finder'].map(option => (
+        <button key={option} type="button" aria-pressed={who === option} onClick={() => choose(option)}>
+          {option === 'owner' ? 'Owner' : 'Finder'}
+        </button>
+      ))}
+    </div>
+  )
 }
-document.querySelector('#property-desk-home .app-header').after(bar)
