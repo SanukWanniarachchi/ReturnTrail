@@ -22,3 +22,18 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# ReturnTrail local dependencies, builds, and configuration
+node_modules/
+dist/
+target/
+.env
+.env.*
+!.env.example
+application-local.properties
+application-local.yml
+application-local.yaml
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
