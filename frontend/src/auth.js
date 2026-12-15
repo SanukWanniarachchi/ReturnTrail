@@ -23,6 +23,7 @@ export function errorText(data, fallback = 'Something went wrong.') {
     const details = data?.fieldErrors ? Object.values(data.fieldErrors).map(String) : []
     return details.length ? details.join(' ') : data?.message || fallback
 }
+
 export async function registerUser({
     fullName,
     studentId,
@@ -42,15 +43,30 @@ export async function registerUser({
 }
 
 
+
 export async function loginUser(studentId, password) {
     const r = await request('/api/auth/login', { studentId, password })
+
     if (r.ok) {
-    if (!r.data.accessToken)
-        return { ok: false, status: r.status, data: { message: 'Signed in, but no token was returned.' } }
-    sessionStorage.setItem(TOKEN_KEY, r.data.accessToken)
+        if (!r.data.accessToken) {
+            return {
+                ok: false,
+                status: r.status,
+                data: { message: 'Signed in, but no token was returned.' }
+            }
+        }
+
+        sessionStorage.setItem(TOKEN_KEY, r.data.accessToken)
+
+        sessionStorage.setItem('returntrail-user', JSON.stringify({
+            displayName: r.data.user?.displayName,
+            studentId,
+        }))
     }
+
     return r
 }
+
 
 export const logout = () => sessionStorage.removeItem(TOKEN_KEY)
 export const getToken = () => sessionStorage.getItem(TOKEN_KEY)

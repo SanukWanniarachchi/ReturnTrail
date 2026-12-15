@@ -26,26 +26,13 @@ export default function Login() {
                 f.get('password')
             )
 
-
-if (r.ok) {
-    const user = r.data.user || r.data
-
-    sessionStorage.setItem(
-        'returntrail-user',
-        JSON.stringify({
-            displayName: user.displayName,
-            studentId: user.studentId || f.get('studentId'),
-        })
-    )
-
-    window.location.assign('/')
-} else {
-    setMsg({ ok: false, text: errorText(r.data, 'Login failed.') })
-}
-
+            if (r.ok) {
                 window.location.assign('/')
             } else {
-                setMsg({ ok: false, text: r.error })
+                setMsg({
+                    ok: false,
+                    text: errorText(r.data, 'Login failed.')
+                })
             }
         } catch (error) {
             setMsg({
@@ -62,27 +49,60 @@ if (r.ok) {
             tiles={tiles}
             onSubmit={onSubmit}
         >
-            <div className="badge"><Icon n="logo" className="" /></div>
+            <div className="badge">
+                <Icon n="logo" className="" />
+            </div>
+
             <h2>NSBM ReturnTrail</h2>
+
             <div className="divider">Sign in to continue</div>
 
             <label className="field">
                 <Icon n="user" />
-                <input name="studentId" placeholder="NSBM Student ID" autoComplete="username" required />
+                <input
+                    name="studentId"
+                    placeholder="NSBM Student ID"
+                    autoComplete="username"
+                    required
+                />
             </label>
 
-            <PasswordField name="password" placeholder="Password" autoComplete="current-password" />
+            <PasswordField
+                name="password"
+                placeholder="Password"
+                autoComplete="current-password"
+            />
 
             <div className="row">
-                <label><input type="checkbox" defaultChecked />Remember Me</label>
-                <Link to="/forgot-password" className="forgot">Forgot Password?</Link>
+                <label>
+                    <input type="checkbox" defaultChecked />
+                    Remember Me
+                </label>
+
+                <Link to="/forgot-password" className="forgot">
+                    Forgot Password?
+                </Link>
             </div>
 
-            <button className="btn primary" type="submit">Login <Icon n="arrow" /></button>
-            <div className={`msg ${msg.ok ? 'ok' : 'err'}`} role="status">{msg.text}</div>
+            <button className="btn primary" type="submit">
+                Login <Icon n="arrow" />
+            </button>
+
+            <div className={`msg ${msg.ok ? 'ok' : 'err'}`} role="status">
+                {msg.text}
+            </div>
+
             <div className="divider">or</div>
-            <Link className="btn ghost" to="/register"><Icon n="user-plus" />Create New Account</Link>
-            <div className="note"><Icon n="shield" />Your data is secure with NSBM</div>
+
+            <Link className="btn ghost" to="/register">
+                <Icon n="user-plus" />
+                Create New Account
+            </Link>
+
+            <div className="note">
+                <Icon n="shield" />
+                Your data is secure with NSBM
+            </div>
         </Shell>
     )
-
+}

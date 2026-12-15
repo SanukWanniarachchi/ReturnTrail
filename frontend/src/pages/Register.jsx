@@ -5,7 +5,7 @@ import Shell from '../components/Shell'
 import Icon from '../components/Icon'
 import PasswordField from '../components/PasswordField'
 import TermsModal from '../components/TermsModal'
-import { registerUser } from '../auth'
+import { registerUser, errorText } from '../auth'
 
 const tiles = [
   { icon: 'search', label: 'Search', small: 'Find lost items' },
@@ -36,12 +36,15 @@ export default function Register() {
         studentId: f.get('studentId'),
         email: f.get('email'),
         password: f.get('password'),
-        confirmPassword: f.get('confirm'),
-        termsAccepted: agreed,
+        confirm: f.get('confirm'),
+        terms: agreed,
       })
 
-      if (!r.ok)
-        return setMsg({ ok: false, text: r.error })
+if (!r.ok)
+    return setMsg({
+        ok: false,
+        text: errorText(r.data, 'Registration failed.')
+    })
 
       setMsg({ ok: true, text: 'Account created. Taking you to login…' })
       setTimeout(() => navigate('/'), 1200)
