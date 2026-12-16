@@ -1,6 +1,7 @@
 package com.nsbm.matching_service.service;
 
 import com.nsbm.matching_service.dto.MatchingContextResponse;
+import com.nsbm.matching_service.dto.InternalMatchResponse;
 import com.nsbm.matching_service.entity.MatchingResult;
 import com.nsbm.matching_service.repository.MatchingResultRepository;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 
 @Service
@@ -28,7 +30,6 @@ public class MatchingService {
         this.matchingResultRepository = matchingResultRepository;
     }
 
-    // Calculate matches for a report
     public List<MatchingResult> calculateMatches(String reportId) {
 
         if (reportId == null || reportId.isBlank()) {
@@ -41,7 +42,6 @@ public class MatchingService {
         return calculateMatchesFromContext(context);
     }
 
-    // Verify report ownership before calculating matches
     public List<MatchingResult> calculateMatchesForOwner(
             String reportId,
             String userId) {
@@ -69,7 +69,6 @@ public class MatchingService {
         return calculateMatchesFromContext(context);
     }
 
-    // Process source report and candidate reports
     private List<MatchingResult> calculateMatchesFromContext(
             MatchingContextResponse context) {
 
@@ -267,5 +266,38 @@ public class MatchingService {
 
         return matchingResultRepository
                 .findAllByOrderByFinalScoreDesc();
+    }
+
+    // Retrieve match details for the Recovery Service
+    public InternalMatchResponse getInternalMatch(String matchId) {
+
+        if (matchId == null || matchId.isBlank()) {
+            throw new IllegalArgumentException("Match ID is required.");
+        }
+
+        MatchingResult match = matchingResultRepository.findById(matchId)
+                .orElseThrow(() ->
+                        new NoSuchElementException("Match not found.")
+                );
+
+        MatchingContextResponse lostContext =
+                reportsClient.getMatchingContext(match.getLostReportId());
+
+        MatchingContextResponse foundContext =
+                reportsClient.getMatchingContext(match.getFoundReportId());
+
+        if (lostContext == null || lostContext.source() == null
+                || foundContext == null || foundContext.source() == null) {
+
+            throw new NoSuchElementException("Report details not found.");
+        }
+
+        return new InternalMatchResponse(
+                match.getId(),
+                match.getLostReportId(),
+                match.getFoundReportId(),
+                lostContext.source().ownerId(),
+                foundContext.source().ownerId()
+        );
     }
 }
