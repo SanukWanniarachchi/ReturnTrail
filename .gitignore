@@ -37,3 +37,4 @@ application-local.yaml
 *.iml
 .DS_Store
 Thumbs.db
+*.broken-backup
