@@ -18,12 +18,15 @@ public class RecoveryService {
 
     private final RecoveryRequestRepository repository;
     private final RestClient matchingRestClient;
+    private final String serviceToken;
 
     public RecoveryService(
             RecoveryRequestRepository repository,
-            @Value("${services.matching.url:http://localhost:8082}") String matchingBaseUrl
+            @Value("${services.matching.url:http://localhost:8082}") String matchingBaseUrl,
+            @Value("${INTERNAL_SERVICE_TOKEN:}") String serviceToken
     ) {
         this.repository = repository;
+        this.serviceToken = serviceToken;
         this.matchingRestClient = RestClient.builder()
                 .baseUrl(matchingBaseUrl)
                 .build();
@@ -138,6 +141,8 @@ public class RecoveryService {
             MatchDetails details = matchingRestClient.get()
                     .uri("/internal/matches/{matchId}", matchId)
                     .headers(headers -> {
+                        // Matching's internal route only accepts our own services.
+                        headers.set("X-Internal-Service-Token", serviceToken);
                         if (bearerToken != null && !bearerToken.isBlank()) {
                             headers.setBearerAuth(bearerToken);
                         }
