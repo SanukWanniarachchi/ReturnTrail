@@ -192,11 +192,58 @@ async function journey() {
   ok(a.data?.status === 'RETURNED' && b.data?.status === 'RETURNED', 'both reports are RETURNED', `${a.data?.status} / ${b.data?.status}`);
 }
 
+// ---------- profile (self-test on a throwaway student) ----------
+async function profile() {
+  const nimal = await ensureStudent(STUDENTS[0]);
+  const id = '10099';
+  const email1 = 'profile.test99@students.nsbm.ac.lk';
+  await call('POST', `${REPORTS}/api/auth/register`, { json: { studentId: id, displayName: 'Profile Tester', studentEmail: email1,
+    password: PASSWORD, confirmPassword: PASSWORD, termsAccepted: true } });
+  const login = (pw) => call('POST', `${REPORTS}/api/auth/login`, { json: { studentId: id, password: pw } });
+  const first = await login(PASSWORD);
+  ok(first.status === 200, 'throwaway student can sign in', String(first.status));
+  const token = first.data?.accessToken;
+  const me = (t) => call('GET', `${REPORTS}/api/auth/me`, { token: t });
+  const patch = (json, t = token) => call('PATCH', `${REPORTS}/api/auth/me`, { token: t, json });
+  const pwd = (json, t = token) => call('PATCH', `${REPORTS}/api/auth/me/password`, { token: t, json });
+
+  ok((await me()).status === 401, 'profile with no token -> 401');
+  const mine = await me(token);
+  ok(mine.status === 200 && mine.data.studentId === id && !JSON.stringify(mine.data).toLowerCase().includes('password'), 'GET /me returns own details, no password');
+
+  const renamed = await patch({ displayName: '  Renamed Tester  ' });
+  ok(renamed.status === 200 && renamed.data.displayName === 'Renamed Tester', 'name updated (and trimmed)', `${renamed.status} ${renamed.data?.displayName}`);
+  ok((await login(PASSWORD)).data?.user?.displayName === 'Renamed Tester', 'new name shows at next sign-in');
+  ok((await patch({ displayName: '   ' })).status === 400, 'empty name -> 400');
+  ok((await patch({})).status === 400, 'nothing to update -> 400');
+  ok((await patch({ studentEmail: 'someone@gmail.com' })).status === 400, 'non-NSBM email -> 400');
+  ok((await patch({ studentEmail: 'nimal10001@students.nsbm.ac.lk' })).status === 409, 'email used by another student -> 409');
+  const email2 = 'profile.new99@students.nsbm.ac.lk';
+  const mailed = await patch({ studentEmail: email2 });
+  ok(mailed.status === 200 && mailed.data.studentEmail === email2, 'email updated', String(mailed.status));
+  ok((await patch({ studentEmail: email2 })).status === 200, 'saving your own email again is fine');
+
+  const p = (cur, next, conf) => pwd({ currentPassword: cur, newPassword: next, confirmPassword: conf });
+  ok((await p('wrong-current', 'NewPass@123', 'NewPass@123')).status === 400, 'wrong current password -> 400 (not 401)');
+  ok((await p(PASSWORD, 'short', 'short')).status === 400, 'new password under 8 characters -> 400');
+  ok((await p(PASSWORD, 'NewPass@123', 'Different@123')).status === 400, 'mismatched confirmation -> 400');
+  ok((await p(PASSWORD, PASSWORD, PASSWORD)).status === 400, 'same password again -> 400');
+  const changed = await p(PASSWORD, 'NewPass@123', 'NewPass@123');
+  ok(changed.status === 200 && !!changed.data?.message, 'password changed', String(changed.status));
+  ok((await login(PASSWORD)).status === 401, 'old password no longer works');
+  ok((await login('NewPass@123')).status === 200, 'new password works');
+  ok((await pwd({ currentPassword: 'NewPass@123', newPassword: PASSWORD, confirmPassword: PASSWORD }, null)).status === 401, 'password change with no token -> 401');
+
+  const nimalAfter = await call('POST', `${REPORTS}/api/auth/login`, { json: { studentId: nimal.studentId, password: PASSWORD } });
+  ok(nimalAfter.status === 200 && nimalAfter.data.user.displayName === 'Nimal Perera', 'other students are untouched');
+}
+
 const mode = process.argv[2];
 try {
   if (mode === 'seed') await seed();
   else if (mode === 'journey') await journey();
-  else { console.log('Usage: node scripts/demo-data.mjs seed | journey'); process.exit(2); }
+  else if (mode === 'profile') await profile();
+  else { console.log('Usage: node scripts/demo-data.mjs seed | journey | profile'); process.exit(2); }
 } catch (e) { console.error('ERROR', e.message); failures++; }
-if (mode === 'journey') console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed');
+if (mode === 'journey' || mode === 'profile') console.log(failures ? `\n${failures} check(s) FAILED` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
