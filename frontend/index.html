@@ -1,12 +1,23 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ReturnTrail</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Report lost and found items on the NSBM campus and find possible matches.">
+  <meta name="robots" content="noindex">
+  <title>ReturnTrail | NSBM Campus</title>
+  <script>
+    try {
+      const appearance = localStorage.getItem('returntrail-appearance');
+      if (appearance === 'light' || appearance === 'dark') document.documentElement.dataset.appearance = appearance;
+    } catch {}
+  </script>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@800;900&amp;family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@800&amp;family=Space+Grotesk:wght@600&amp;display=swap" media="print" onload="this.media='all'">
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
 </html>
