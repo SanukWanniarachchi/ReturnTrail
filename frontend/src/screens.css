@@ -78,3 +78,16 @@
 @media (max-width: 640px) {
   #property-desk-refinement .demo-bar { margin-top: 84px; }
 }
+
+/* ---------- Why it matched ---------- */
+#property-desk-refinement .why-matched { margin: 8px 0 4px; font-size: .85rem; }
+#property-desk-refinement .why-title { display: block; font-weight: 700; color: var(--dim); margin-bottom: 4px; }
+#property-desk-refinement .why-matched ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+#property-desk-refinement .why-matched li {
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: light-dark(#eef6f3, #1d3a38);
+  color: var(--ink);
+}
+#property-desk-refinement .why-matched li b { color: light-dark(#1b6b44, #8fe6b4); margin-right: 2px; }

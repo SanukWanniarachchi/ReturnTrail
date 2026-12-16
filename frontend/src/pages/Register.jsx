@@ -73,13 +73,15 @@ if (!r.ok)
           <input name="fullName" placeholder="Full Name" autoComplete="name" required /></label>
 
         <label className="field"><Icon n="cap" />
-          <input name="studentId" placeholder="NSBM Student ID" required /></label>
+          <input name="studentId" placeholder="NSBM Student ID" inputMode="numeric" pattern="\d{5}" maxLength={5}
+            title="Your 5-digit NSBM student ID" required /></label>
 
         <label className="field"><Icon n="mail" />
-          <input name="email" type="email" placeholder="Student Email Address" autoComplete="email" required /></label>
+          <input name="email" type="email" placeholder="Student Email (name@students.nsbm.ac.lk)" autoComplete="email"
+            pattern="[A-Za-z0-9._%+\-]+@students\.nsbm\.ac\.lk" title="Your NSBM email, like name@students.nsbm.ac.lk" required /></label>
 
-        <PasswordField name="password" placeholder="Password" autoComplete="new-password" />
-        <PasswordField name="confirm" placeholder="Confirm Password" autoComplete="new-password" />
+        <PasswordField name="password" placeholder="Password (8 or more characters)" autoComplete="new-password" minLength={8} />
+        <PasswordField name="confirm" placeholder="Confirm Password" autoComplete="new-password" minLength={8} />
 
         <div className="row">
           <label>

@@ -49,3 +49,6 @@ application-local.yaml
 .DS_Store
 Thumbs.db
 *.broken-backup
+
+# Output of scripts/start-all.ps1 -Hidden
+logs/

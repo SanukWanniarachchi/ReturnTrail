@@ -63,6 +63,10 @@ export default function Login() {
                     name="studentId"
                     placeholder="NSBM Student ID"
                     autoComplete="username"
+                    inputMode="numeric"
+                    pattern="\d{5}"
+                    maxLength={5}
+                    title="Your 5-digit NSBM student ID"
                     required
                 />
             </label>
@@ -73,16 +77,9 @@ export default function Login() {
                 autoComplete="current-password"
             />
 
-            <div className="row">
-                <label>
-                    <input type="checkbox" defaultChecked />
-                    Remember Me
-                </label>
-
-                <Link to="/forgot-password" className="forgot">
-                    Forgot Password?
-                </Link>
-            </div>
+            {/* No "Remember Me" (it did nothing: the session lasts for the browser tab) and no
+                "Forgot Password?" (future work: it needs an email server; students change their password
+                from Profile while signed in; pages/ForgotPassword.jsx is kept for later). */}
 
             <button className="btn primary" type="submit">
                 Login <Icon n="arrow" />

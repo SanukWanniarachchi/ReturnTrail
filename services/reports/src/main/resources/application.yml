@@ -3,9 +3,9 @@ spring:
   application:
     name: reports
   datasource:
-    url: ${REPORTS_DB_URL:jdbc:mysql://localhost:3306/findloop_reports?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true}
-    username: ${REPORTS_DB_USERNAME}
-    password: ${REPORTS_DB_PASSWORD}
+    url: ${REPORTS_DB_URL:jdbc:mysql://localhost:3306/findloop_reports?createDatabaseIfNotExist=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true}
+    username: ${REPORTS_DB_USERNAME:root}
+    password: ${REPORTS_DB_PASSWORD:}
   jpa:
     hibernate:
       ddl-auto: validate

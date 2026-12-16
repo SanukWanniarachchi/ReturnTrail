@@ -18,10 +18,26 @@ async function request(path, body) {
     }
 }
 
+// Plain wording for form rules the server reports in technical text, such as
+// `must match "^\d{5}$"` or "must not be blank".
+const FRIENDLY = {
+    studentId: 'Enter your 5-digit NSBM student ID.',
+    studentEmail: 'Use your NSBM email, like name@students.nsbm.ac.lk.',
+    displayName: 'Enter your full name.',
+    password: 'Enter your password.',
+    confirmPassword: 'Please type your password again to confirm it.',
+    termsAccepted: 'Please accept the Terms & Conditions to continue.',
+}
+const looksTechnical = text => /must |\^|\$|blank|well-formed|\\d/i.test(text)
+
 // Server errors look like { code, message, fieldErrors: { field: "text" } }
 export function errorText(data, fallback = 'Something went wrong.') {
-    const details = data?.fieldErrors ? Object.values(data.fieldErrors).map(String) : []
-    return details.length ? details.join(' ') : data?.message || fallback
+    const details = data?.fieldErrors
+        ? Object.entries(data.fieldErrors).map(([field, text]) =>
+            looksTechnical(String(text)) ? (FRIENDLY[field] ?? 'Please check this field.') : String(text))
+        : []
+    const unique = [...new Set(details)]
+    return unique.length ? unique.join(' ') : data?.message || fallback
 }
 
 export async function registerUser({

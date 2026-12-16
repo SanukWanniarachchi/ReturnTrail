@@ -3,9 +3,9 @@ import { request } from '../reports-api.js'
 import { Icon } from '../icons.jsx'
 import { clearSession, getToken, getUser, saveUser, useToken } from '../session.js'
 
-// PROPOSED endpoints: they are not in the README yet and the auth service must add them.
+// Account endpoints in the Reports service (added 16 Dec 2026, not yet in the README):
 //   PATCH /api/auth/me           { displayName } or { studentEmail }
-//   PATCH /api/auth/me/password  { currentPassword, newPassword, confirmPassword }
+//   PATCH /api/auth/me/password  { currentPassword, newPassword, confirmPassword }  (8 or more characters)
 const ACCOUNT_PATH = '/api/auth/me'
 
 const DONE = { name: 'Name updated.', email: 'Email updated.', password: 'Password changed.' }
@@ -109,6 +109,8 @@ export function Profile({ onSignIn }) {
   function signOut(message) {
     clearSession()
     setStatus(message)
+    // Signed out (or the session ran out): go back to the login page.
+    window.location.assign('/login.html')
   }
 
   return (

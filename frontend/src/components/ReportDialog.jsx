@@ -10,6 +10,14 @@ const CATEGORIES = [
   ['OTHER', 'Other'],
 ]
 
+// Suggested places. Students can still type any place; a typed place that matches one of these
+// (ignoring capitals) is saved with the suggested spelling, so "library" and "Library" are one place.
+const PLACES = [
+  'Student Centre', 'Library', 'Canteen', 'Computing Lab', 'Lecture Hall 1', 'Lecture Hall 2',
+  'Lecture Hall 3', 'Auditorium', 'Main Gate', 'Car Park', 'Sports Complex', 'Study Area',
+]
+const canonicalPlace = text => PLACES.find(place => place.toLowerCase() === text.toLowerCase()) ?? text
+
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
 // The lost / found report form. It grows out of the button that opened it.
@@ -25,8 +33,19 @@ export function ReportDialog({ report, onClose, onSaved, onNeedSignIn }) {
   const busyRef = useRef(false)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
+  const [previews, setPreviews] = useState([])
+  const previewUrls = useRef([])
   const kind = report?.kind
   const found = kind === 'found'
+  const badCount = found && previews.length > 0 && (previews.length < 2 || previews.length > 3)
+
+  // Small pictures of the chosen files, so students can check them before submitting.
+  function showPreviews(files) {
+    previewUrls.current.forEach(url => URL.revokeObjectURL(url))
+    previewUrls.current = [...files].map(file => URL.createObjectURL(file))
+    setPreviews(previewUrls.current.map((url, index) => ({ url, name: files[index].name })))
+  }
+  useEffect(() => () => previewUrls.current.forEach(url => URL.revokeObjectURL(url)), [])
 
   function animateOpen(trigger) {
     const dialog = dialogRef.current
@@ -77,6 +96,7 @@ export function ReportDialog({ report, onClose, onSaved, onNeedSignIn }) {
     form.reset()
     setStatus('')
     uploaded.current = []
+    showPreviews([])
     photosRef.current.setCustomValidity('')
     // Nothing can be lost or found in the future. The value is Sri Lanka time (+05:30).
     form.elements.occurredAt.max = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 16)
@@ -140,7 +160,7 @@ export function ReportDialog({ report, onClose, onSaved, onNeedSignIn }) {
     const json = {
       itemName: data.get('itemName').trim(),
       category: data.get('category'),
-      campusLocation: data.get('campusLocation').trim(),
+      campusLocation: canonicalPlace(data.get('campusLocation').trim()),
       occurredAt: data.get('occurredAt') + ':00+05:30',
       description: data.get('description').trim(),
       reportType: kind.toUpperCase(),
@@ -196,7 +216,9 @@ export function ReportDialog({ report, onClose, onSaved, onNeedSignIn }) {
                 {CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select></label>
               <label><span>{found ? 'Where did you find it?' : 'Where did you last see it?'}</span>
-                <input name="campusLocation" required maxLength={200} placeholder="e.g. Student Centre" disabled={busy} /></label>
+                <input name="campusLocation" required maxLength={200} placeholder="e.g. Student Centre" list="campus-places"
+                  autoComplete="off" disabled={busy} />
+                <datalist id="campus-places">{PLACES.map(place => <option key={place} value={place} />)}</datalist></label>
               <label><span>{found ? 'When did you find it?' : 'When did you last see it?'}</span>
                 <input name="occurredAt" type="datetime-local" required disabled={busy} /><small>Sri Lanka time</small></label>
             </div>
@@ -210,8 +232,24 @@ export function ReportDialog({ report, onClose, onSaved, onNeedSignIn }) {
               aria-describedby="photo-hint"
               multiple
               disabled={busy}
-              onChange={() => { photosRef.current.setCustomValidity(''); uploaded.current = [] }}
+              onChange={() => {
+                photosRef.current.setCustomValidity('')
+                uploaded.current = []
+                showPreviews(photosRef.current.files)
+              }}
             /><small id="photo-hint">{found ? 'Add 2–3 photos from different angles. JPG or PNG.' : 'Optional. JPG or PNG.'}</small></label>
+            {previews.length > 0 && (
+              <>
+                <p className="photo-count" data-bad={badCount ? '' : undefined} role="status">
+                  {previews.length} {previews.length === 1 ? 'photo' : 'photos'} selected{badCount ? '. Choose two or three.' : '.'}
+                </p>
+                <ul className="photo-previews">
+                  {previews.map((photo, index) => (
+                    <li key={photo.url}><img src={photo.url} alt={`Selected photo ${index + 1}: ${photo.name}`} /></li>
+                  ))}
+                </ul>
+              </>
+            )}
             <p className="form-status" role="status" hidden={!status}>{status}</p>
             <div className="report-form-actions">
               <button type="button" disabled={busy} onClick={closeWithMotion}>Cancel</button>

@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
@@ -21,13 +22,16 @@ public class MatchingService {
 
     private final ReportsClient reportsClient;
     private final MatchingResultRepository matchingResultRepository;
+    private final AiSimilarityClient aiSimilarityClient;
 
     public MatchingService(
             ReportsClient reportsClient,
-            MatchingResultRepository matchingResultRepository) {
+            MatchingResultRepository matchingResultRepository,
+            AiSimilarityClient aiSimilarityClient) {
 
         this.reportsClient = reportsClient;
         this.matchingResultRepository = matchingResultRepository;
+        this.aiSimilarityClient = aiSimilarityClient;
     }
 
     public List<MatchingResult> calculateMatches(String reportId) {
@@ -94,6 +98,9 @@ public class MatchingService {
 
         List<MatchingResult> results = new ArrayList<>();
 
+        // One AI call for all eligible candidates; an empty map means "AI unavailable", so rules decide.
+        Map<String, Double> aiScores = aiScoresFor(source, context.candidates());
+
         for (MatchingContextResponse.Entry candidate : context.candidates()) {
 
             if (candidate == null || candidate.id() == null) {
@@ -143,7 +150,8 @@ public class MatchingService {
                     lostReportId,
                     foundReportId,
                     source,
-                    candidate
+                    candidate,
+                    aiScores.get(candidate.id())
             );
 
             if (result != null) {
@@ -159,12 +167,37 @@ public class MatchingService {
         return results;
     }
 
-    // Calculate scores and save matching result
+    // Asks the AI service about the candidates that can actually be matched (open, other owner, opposite type)
+    private Map<String, Double> aiScoresFor(
+            MatchingContextResponse.Entry source,
+            List<MatchingContextResponse.Entry> candidates) {
+
+        if (aiSimilarityClient == null) {
+            return Map.of();
+        }
+
+        List<MatchingContextResponse.Entry> eligible = new ArrayList<>();
+        for (MatchingContextResponse.Entry candidate : candidates) {
+            if (candidate == null || candidate.id() == null
+                    || !"OPEN".equalsIgnoreCase(candidate.status())
+                    || candidate.reportType() == null
+                    || candidate.reportType().equalsIgnoreCase(source.reportType())
+                    || (candidate.ownerId() != null && candidate.ownerId().equals(source.ownerId()))) {
+                continue;
+            }
+            eligible.add(candidate);
+        }
+        return aiSimilarityClient.score(source, eligible);
+    }
+
+    // Calculate scores and save matching result.
+    // aiSimilarity (0-100) replaces the 50 category points when the AI service answered; null means rules only.
     private MatchingResult calculateAndSave(
             String lostReportId,
             String foundReportId,
             MatchingContextResponse.Entry first,
-            MatchingContextResponse.Entry second) {
+            MatchingContextResponse.Entry second,
+            Double aiSimilarity) {
 
         MatchingContextResponse.Entry lost =
                 "LOST".equalsIgnoreCase(first.reportType())
@@ -174,9 +207,11 @@ public class MatchingService {
                 "FOUND".equalsIgnoreCase(first.reportType())
                         ? first : second;
 
-        // Category score: 50 marks
-        double categoryScore =
-                sameText(lost.category(), found.category()) ? 50 : 0;
+        // Item score: 50 marks. AI similarity of the item names and descriptions when available,
+        // otherwise 50 for the same category.
+        double categoryScore = aiSimilarity != null
+                ? aiSimilarity / 100.0 * 50
+                : (sameText(lost.category(), found.category()) ? 50 : 0);
 
         // Location score: 30 marks
         double locationScore =
@@ -200,6 +235,12 @@ public class MatchingService {
 
         double finalScore =
                 categoryScore + locationScore + timeScore;
+
+        if (aiSimilarity != null) {
+            // The API reports whole numbers 0-100
+            finalScore = Math.round(finalScore);
+            categoryScore = Math.round(categoryScore * 10) / 10.0;
+        }
 
         var existing = matchingResultRepository
                 .findByLostReportIdAndFoundReportId(

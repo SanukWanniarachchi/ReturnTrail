@@ -18,6 +18,40 @@ function PlaceAndTime({ report }) {
   )
 }
 
+const DAY = 24 * 60 * 60 * 1000
+// Why two reports were suggested. The score is out of 100: up to 30 for the same place, up to 20 for times
+// within 24 hours, and the rest (up to 50) for how alike the items are (the AI compares names and
+// descriptions; if the AI is off, it is 50 for the same category). Place and time can be checked here
+// because both reports are already on screen; the item points are whatever is left of the score.
+function matchReasons(mine, other, score) {
+  const reasons = []
+  let placeAndTime = 0
+  if (mine.campusLocation.trim().toLowerCase() === other.campusLocation.trim().toLowerCase()) {
+    reasons.push({ points: 30, text: `Same place (${other.campusLocation})` })
+    placeAndTime += 30
+  }
+  if (Math.abs(new Date(mine.occurredAt) - new Date(other.occurredAt)) <= DAY) {
+    reasons.push({ points: 20, text: 'Within 24 hours of each other' })
+    placeAndTime += 20
+  }
+  const itemPoints = Math.max(0, Math.min(50, score - placeAndTime))
+  if (itemPoints > 0) reasons.unshift({ points: itemPoints, text: 'Item looks alike (name and description)' })
+  return reasons
+}
+
+function WhyMatched({ mine, other, score }) {
+  const reasons = matchReasons(mine, other, score)
+  if (!reasons.length) return null
+  return (
+    <div className="why-matched">
+      <span className="why-title">Why it matched</span>
+      <ul>
+        {reasons.map(reason => <li key={reason.text}><b>+{reason.points}</b> {reason.text}</li>)}
+      </ul>
+    </div>
+  )
+}
+
 function ScoreRing({ score }) {
   return (
     <div className="ring" style={{ '--score': score }} role="img" aria-label={`Similarity ${score} out of 100`}>
@@ -104,6 +138,7 @@ function MatchCard({ item, index, asked, onDetails, onClaim }) {
         <strong>{other.itemName}</strong>
         <PlaceAndTime report={other} />
         <p className="hint">{`Matches your ${mine.reportType.toLowerCase()} report: ${mine.itemName}`}</p>
+        <WhyMatched mine={mine} other={other} score={match.score} />
         <div className="card-actions">
           <button type="button" onClick={() => onDetails(other.id)}>View details</button>
           {mine.reportType === 'LOST' && (
