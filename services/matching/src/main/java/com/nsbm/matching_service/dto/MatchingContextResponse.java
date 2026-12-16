@@ -16,7 +16,13 @@ public record MatchingContextResponse(
             String campusLocation,
             Instant occurredAt,
             String status,
-            String ownerId
+            String ownerId,
+            String description
     ) {
+        /** Entry without a description (older Reports responses and existing tests). */
+        public Entry(String id, String itemName, String reportType, String category,
+                     String campusLocation, Instant occurredAt, String status, String ownerId) {
+            this(id, itemName, reportType, category, campusLocation, occurredAt, status, ownerId, null);
+        }
     }
 }

@@ -107,6 +107,8 @@ async function seed() {
     // The demo pair: Sara lost, Nimal found. Left unmatched so the match can be shown live.
     [finder, { itemName: 'Black earbuds', reportType: 'FOUND', category: 'ELECTRONICS', campusLocation: 'Student Centre', occurredAt: hoursAgo(3), description: 'Black wireless earbuds with a small charging case. Found near the entrance.' }, 2, [24, 24, 28]],
     [owner, { itemName: 'Black earbuds', reportType: 'LOST', category: 'ELECTRONICS', campusLocation: 'Student Centre', occurredAt: hoursAgo(4), description: 'Lost my black wireless earbuds with the charging case.' }, 0],
+    // Different words for the same kind of item: only the AI matching sees that "earphones" are "earbuds".
+    [other, { itemName: 'Wireless earphones', reportType: 'FOUND', category: 'ELECTRONICS', campusLocation: 'Student Centre', occurredAt: hoursAgo(2), description: 'Dark wireless earphones left on a bench near the entrance.' }, 2, [50, 50, 60]],
   ];
   for (const [student, report, n, rgb] of feed) {
     const res = await createReport(student, report, n, rgb);
