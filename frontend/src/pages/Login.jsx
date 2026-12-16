@@ -77,14 +77,9 @@ export default function Login() {
                 autoComplete="current-password"
             />
 
-            <div className="row">
-                <label>
-                    <input type="checkbox" defaultChecked />
-                    Remember Me
-                </label>
-                {/* "Forgot Password?" is future work: it needs an email server. Students can change their
-                    password from Profile while signed in. pages/ForgotPassword.jsx is kept for later. */}
-            </div>
+            {/* No "Remember Me" (it did nothing: the session lasts for the browser tab) and no
+                "Forgot Password?" (future work: it needs an email server; students change their password
+                from Profile while signed in; pages/ForgotPassword.jsx is kept for later). */}
 
             <button className="btn primary" type="submit">
                 Login <Icon n="arrow" />
