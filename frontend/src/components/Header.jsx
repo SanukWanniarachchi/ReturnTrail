@@ -1,5 +1,5 @@
 import { Icon } from '../icons.jsx'
-import { APP_NAME } from '../format.js'
+import LogoMark from './LogoMark.jsx'
 
 export const NAV = [
   { hash: '#property-desk-home', label: 'Home', icon: 'house' },
@@ -13,8 +13,8 @@ export function Header({ route, appearance, onToggleAppearance }) {
   return (
     <header className="app-header">
       <div className="brand">
-        <span className="brand-icon"><Icon name="scan-search" /></span>
-        <span>{APP_NAME}<small>NSBM Campus</small></span>
+        <span className="brand-icon brand-logo"><LogoMark /></span>
+        <span className="wordmark">Return<b>Trail</b><small>NSBM Campus</small></span>
       </div>
       <nav className="top-nav" aria-label="Main navigation">
         {NAV.map(item => (

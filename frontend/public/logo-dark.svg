@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="322 286 608 528" role="img" aria-label="ReturnTrail logo">
+<defs><clipPath id="c"><path d="M335 388L517 298V718L335 800zM517 298L705 390V800L517 718zM705 390L920 298V702L705 800z"/></clipPath></defs>
+<g stroke-linejoin="round" stroke-width="8"><path d="M335 388L517 298V718L335 800z" fill="#5b9cc4" stroke="#5b9cc4"/><path d="M517 298L705 390V800L517 718z" fill="#1fcf94" stroke="#1fcf94"/><path d="M705 390L920 298V702L705 800z" fill="#5b9cc4" stroke="#5b9cc4"/></g>
+<g clip-path="url(#c)"><path d="M330 790C392 716 452 674 532 673C588 672 608 640 586 600C568 566 622 556 700 561C762 565 802 540 814 490" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round"/></g>
+<path d="M830 378C838 415 858 437 902 446C858 456 840 480 832 518C820 480 800 460 762 450C800 440 822 418 830 378z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg>

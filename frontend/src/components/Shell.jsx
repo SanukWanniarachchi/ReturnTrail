@@ -1,11 +1,12 @@
 import Icon from './Icon'
+import LogoMark from './LogoMark'
 
 export default function Shell({ heading, sub, tiles, onSubmit, children }) {
     return (
     <main className="page">
         <section className="hero">
         <div className="brand">
-            <Icon n="logo" className="" /> NSBM ReturnTrail
+            <LogoMark /> <span className="wordmark">Return<b>Trail</b><small>NSBM Campus</small></span>
         </div>
         <h1>{heading}</h1>
         <p>{sub}</p>

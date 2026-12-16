@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Shell from '../components/Shell'
 import Icon from '../components/Icon'
+import LogoMark from '../components/LogoMark'
 import PasswordField from '../components/PasswordField'
 import { loginUser, errorText } from '../auth'
 
@@ -50,7 +51,7 @@ export default function Login() {
             onSubmit={onSubmit}
         >
             <div className="badge">
-                <Icon n="logo" className="" />
+                <LogoMark />
             </div>
 
             <h2>NSBM ReturnTrail</h2>

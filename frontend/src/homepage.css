@@ -1075,3 +1075,10 @@ html[data-appearance="light"] body::before { opacity: .72; }
 #property-desk-refinement .photo-previews figcaption,
 #property-desk-refinement .photo-count { font-size: .8rem; color: var(--dim); }
 #property-desk-refinement .photo-count[data-bad] { color: light-dark(#a3262f, #ff9aa2); font-weight: 600; }
+
+/* ReturnTrail logo: a navy / green folded map with a white trail. Dark mode lifts the navy so it stays visible. */
+.rt-mark { --rt-navy: light-dark(#05304a, #5b9cc4); --rt-green: light-dark(#09b27a, #1fcf94); --rt-trail: #fff; display:block; }
+#property-desk-refinement .app-header .brand-logo { background:none; box-shadow:none; border-radius:0; width:auto; height:40px; }
+#property-desk-refinement .app-header .brand-logo svg { height:100%; width:auto; }
+#property-desk-refinement .wordmark { font-family: Manrope, var(--body); font-weight:800; font-size:1.2rem; letter-spacing:-.02em; line-height:1.05; color:inherit; }
+#property-desk-refinement .wordmark b { font-weight:inherit; }

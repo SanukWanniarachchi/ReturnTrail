@@ -776,3 +776,12 @@ svg.i {
     transition: none !important;
   }
 }
+
+/* ReturnTrail logo and wordmark */
+.rt-mark { --rt-navy: #05304a; --rt-green: #09b27a; --rt-trail: #fff; width: auto; }
+[data-theme="dark"] .rt-mark { --rt-navy: #5b9cc4; --rt-green: #1fcf94; }
+.brand svg.rt-mark { height: 3.4rem; width: auto; color: inherit; }
+.wordmark { font-family: "Inter", system-ui, sans-serif; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+.wordmark b { font-weight: inherit; }
+.wordmark small { display: block; margin-top: 0.25rem; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.7; }
+@media (max-width: 720px) { .brand svg.rt-mark { height: 2.6rem; width: auto; } }
