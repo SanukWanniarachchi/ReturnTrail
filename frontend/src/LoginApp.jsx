@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Login from './pages/Login'
 import Register from './pages/Register'
-import ForgotPassword from './pages/ForgotPassword'
 import Icon from './components/Icon'
 
 export default function App() {
@@ -43,7 +42,6 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
       </Routes>
     </>
   )

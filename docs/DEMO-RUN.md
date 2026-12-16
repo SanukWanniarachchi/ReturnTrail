@@ -2,8 +2,29 @@
 
 Tested on 16 Dec 2026 with Java 25, Node 24 and MySQL 8.0 (Windows). Fictional data only. The full path below was clicked through in the browser against the real services, as well as through the API check.
 
+## Quick start (recommended)
+Needs Java 21+, Node.js and MySQL running locally. From the repository root, in PowerShell:
+
+```powershell
+.\scripts\start-all.ps1 -DbPassword your-mysql-password -Seed
+```
+
+That creates the three databases, starts Reports, Matching, Recovery, the AI service (only if `GEMINI_API_KEY` is in `.env`) and the website, then creates the demo students and reports. The first run downloads Maven packages and can take several minutes. Then open http://localhost:5173/login.html.
+
+| Command | What it does |
+|---|---|
+| `.\scripts\start-all.ps1` | Start everything (leaves already-running services alone). Add `-DbPassword`, `-DbPort` or `-DbUser` if your MySQL differs from root with no password on 3306. |
+| `... -Seed` | Also create the demo students and reports |
+| `... -Reset -Seed` | **Delete all data** and start with a clean demo. Do this right before recording. |
+| `... -Hidden` | No extra windows; logs go to `logs\` |
+| `.\scripts\stop-all.ps1` | Stop everything |
+
+If PowerShell refuses to run the script, use `powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1`. The settings live in a git-ignored `.env` file (see `.env.example`); a JWT secret is generated for you.
+
+The manual steps below do the same thing by hand.
+
 ## 1. Database
-Create three empty schemas on one MySQL server: `findloop_reports`, `findloop_matching`, `findloop_recovery`.
+Create three empty schemas on one MySQL server: `findloop_reports`, `findloop_matching`, `findloop_recovery` (the services also create them if missing).
 Flyway creates the tables when each service starts.
 
 ## 2. Environment variables (same values for all three services)
@@ -53,4 +74,6 @@ Sign in at `http://localhost:5173/login.html`.
 4. As `10001`, click **Confirm handover**, then **Yes, it's returned**. Both reports show Returned.
 
 ## Known limits
+**Forgot password is future work.** It needs an email server (`MAIL_USERNAME` and `MAIL_APP_PASSWORD`), so the login page has no "Forgot Password?" link. Students change their password from **Profile** while signed in. The backend routes and `ForgotPassword.jsx` are kept for later.
+
 The finder has no request inbox (the ID is passed by hand). AI matching only compares text (name, category, description), not photos, and its first call after a restart takes a few seconds while Gemini embeds the texts.
