@@ -109,6 +109,8 @@ export function Profile({ onSignIn }) {
   function signOut(message) {
     clearSession()
     setStatus(message)
+    // Signed out (or the session ran out): go back to the login page.
+    window.location.assign('/login.html')
   }
 
   return (
