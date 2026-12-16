@@ -48,6 +48,10 @@ public class AuthService {
             throw new ValidationException("Password cannot be empty");
         }
 
+        if (password.length() < 8) {
+            throw new ValidationException("Password must be at least 8 characters");
+        }
+
         if (!password.equals(confirmPassword)) {
             throw new ValidationException("Passwords do not match");
         }

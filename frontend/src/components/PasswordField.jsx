@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Icon from './Icon'
 
-export default function PasswordField({ name, placeholder, autoComplete }) {
+export default function PasswordField({ name, placeholder, autoComplete, minLength }) {
     const [show, setShow] = useState(false)
     return (
     <label className="field">
@@ -11,6 +11,7 @@ export default function PasswordField({ name, placeholder, autoComplete }) {
         type={show ? 'text' : 'password'}
         placeholder={placeholder}
         autoComplete={autoComplete}
+        minLength={minLength}
         required
     />
     <button

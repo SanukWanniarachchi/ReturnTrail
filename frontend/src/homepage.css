@@ -1026,3 +1026,52 @@ html[data-appearance="light"] body::before { opacity: .72; }
 #property-desk-refinement .profile-identity small { color: var(--dim); }
 #property-desk-refinement .profile-screen > .profile-actions { justify-content: center; margin-top: 16px; }
 #property-desk-refinement .profile-screen > .profile-actions button { min-height: 44px; padding: 8px 20px; border-radius: 10px; cursor: pointer; }
+
+/* ---------- Clear status: the words Lost / Found are visible, and Returned has its own badge ---------- */
+#property-desk-refinement .report-status-text {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: nowrap;
+  font-size: .78rem;
+  letter-spacing: .02em;
+}
+#property-desk-refinement .report [data-status] { flex-wrap: wrap; row-gap: 3px; }
+#property-desk-refinement .report-returned {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid light-dark(#21784d, #71d7a0);
+  color: light-dark(#1b6b44, #8fe6b4);
+  background: light-dark(#e3f4ea, #1b3a2d);
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+#property-desk-refinement .report[data-returned] > strong,
+#property-desk-refinement .report[data-returned] > time,
+#property-desk-refinement .report[data-returned] > small:not([data-status]) { opacity: .72; }
+
+/* ---------- Photo previews in the report form ---------- */
+#property-desk-refinement .photo-previews {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+#property-desk-refinement .photo-previews li { position: relative; }
+#property-desk-refinement .photo-previews img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+#property-desk-refinement .photo-previews figcaption,
+#property-desk-refinement .photo-count { font-size: .8rem; color: var(--dim); }
+#property-desk-refinement .photo-count[data-bad] { color: light-dark(#a3262f, #ff9aa2); font-weight: 600; }

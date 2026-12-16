@@ -63,6 +63,10 @@ export default function Login() {
                     name="studentId"
                     placeholder="NSBM Student ID"
                     autoComplete="username"
+                    inputMode="numeric"
+                    pattern="\d{5}"
+                    maxLength={5}
+                    title="Your 5-digit NSBM student ID"
                     required
                 />
             </label>

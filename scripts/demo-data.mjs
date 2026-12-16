@@ -200,7 +200,14 @@ async function profile() {
   await call('POST', `${REPORTS}/api/auth/register`, { json: { studentId: id, displayName: 'Profile Tester', studentEmail: email1,
     password: PASSWORD, confirmPassword: PASSWORD, termsAccepted: true } });
   const login = (pw) => call('POST', `${REPORTS}/api/auth/login`, { json: { studentId: id, password: pw } });
-  const first = await login(PASSWORD);
+  let first = await login(PASSWORD);
+  if (first.status !== 200) { // a previous run may have stopped on the changed password
+    const alt = await login('NewPass@123');
+    if (alt.status === 200) {
+      await call('PATCH', `${REPORTS}/api/auth/me/password`, { token: alt.data.accessToken, json: { currentPassword: 'NewPass@123', newPassword: PASSWORD, confirmPassword: PASSWORD } });
+      first = await login(PASSWORD);
+    }
+  }
   ok(first.status === 200, 'throwaway student can sign in', String(first.status));
   const token = first.data?.accessToken;
   const me = (t) => call('GET', `${REPORTS}/api/auth/me`, { token: t });
@@ -233,6 +240,10 @@ async function profile() {
   ok((await login(PASSWORD)).status === 401, 'old password no longer works');
   ok((await login('NewPass@123')).status === 200, 'new password works');
   ok((await pwd({ currentPassword: 'NewPass@123', newPassword: PASSWORD, confirmPassword: PASSWORD }, null)).status === 401, 'password change with no token -> 401');
+
+  // put the throwaway student back on the normal password so the check can be run again
+  const back = await login('NewPass@123');
+  await call('PATCH', `${REPORTS}/api/auth/me/password`, { token: back.data?.accessToken, json: { currentPassword: 'NewPass@123', newPassword: PASSWORD, confirmPassword: PASSWORD } });
 
   const nimalAfter = await call('POST', `${REPORTS}/api/auth/login`, { json: { studentId: nimal.studentId, password: PASSWORD } });
   ok(nimalAfter.status === 200 && nimalAfter.data.user.displayName === 'Nimal Perera', 'other students are untouched');
