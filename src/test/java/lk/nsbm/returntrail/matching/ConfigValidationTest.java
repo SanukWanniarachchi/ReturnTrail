@@ -12,14 +12,14 @@ import static org.junit.jupiter.api.Assertions.*;
 class ConfigValidationTest {
 
     @Test void floorMustBeBelowCeiling() {
-        assertThrows(IllegalStateException.class, () -> new MatchingService(null, 0.8, 0.25));
-        assertThrows(IllegalStateException.class, () -> new MatchingService(null, 0.5, 0.5));
+        assertThrows(IllegalStateException.class, () -> new MatchingService(null, null, 0.8, 0.25));
+        assertThrows(IllegalStateException.class, () -> new MatchingService(null, null, 0.5, 0.5));
     }
 
     @Test void boundsMustBeValidCosines() {
-        assertThrows(IllegalStateException.class, () -> new MatchingService(null, -2, 0.8));
-        assertThrows(IllegalStateException.class, () -> new MatchingService(null, 0.2, 1.5));
-        assertDoesNotThrow(() -> new MatchingService(null, 0.25, 0.80));
+        assertThrows(IllegalStateException.class, () -> new MatchingService(null, null, -2, 0.8));
+        assertThrows(IllegalStateException.class, () -> new MatchingService(null, null, 0.2, 1.5));
+        assertDoesNotThrow(() -> new MatchingService(null, null, 0.25, 0.80));
     }
 
     @Test void cacheSizeMustBePositive() {

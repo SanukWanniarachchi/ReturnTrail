@@ -7,6 +7,8 @@ gemini:
   api-key: ${GEMINI_API_KEY}
   model: ${GEMINI_EMBEDDING_MODEL}
   dimensions: ${GEMINI_EMBEDDING_DIMENSIONS}
+  # optional: a Gemini model that can read images; photo matching is off when empty
+  vision-model: ${GEMINI_VISION_MODEL:}
 internal:
   service-token: ${INTERNAL_SERVICE_TOKEN}
 embedding:
