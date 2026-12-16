@@ -23,7 +23,7 @@ This service is one step in the ReturnTrail flow. Users never call it directly; 
 8. **Results go back.** The service returns, for each candidate, its `reportId`, the raw `cosine` and the `similarityScore`. The calling backend decides what to show the user, for example "Possible match: 92%".
 9. **If Gemini is down**, slow (5 s to connect, 15 s to answer) or returns something unexpected, the service returns `503 AI_UNAVAILABLE`, so the caller can show "matching is temporarily unavailable" instead of wrong results.
 
-**Photos are not supported.** This service compares the text fields only (item name, category, description). An uploaded photo is not sent to Gemini and does not affect the score. Adding photos would need a change to the request format and an image-capable embedding model.
+**Photos (optional).** Each item may include up to 3 `photos`, each `{"mimeType":"image/png" or "image/jpeg","data":"<base64>"}`, at most 1 MiB. When `GEMINI_VISION_MODEL` is set, Gemini describes each photo in words (for example "a black leather wallet with red stitching"), the description is added to the item text as `Photo: ...`, and that text is embedded like any other. This is an *extra* text for the item, and the score uses the best pair, so a photo can raise a match but never lower it. Descriptions are cached by a hash of the image. When `GEMINI_VISION_MODEL` is not set, photos are accepted but ignored. A bad photo (wrong type, not base64, too big, more than 3) gives `400`; a Gemini failure while describing a photo gives `503 AI_UNAVAILABLE`.
 
 ## How the code runs
 
@@ -271,7 +271,7 @@ Response: `[{"reportId":"<found report id>","cosine":0.83,"similarityScore":92.7
 
 - No tables are needed for this service; it stores nothing.
 - Apply `V1__create_matching_results.sql` to the Matching database before starting the Matching service.
-- `report_photos` is not used by AI matching (text only).
+- `report_photos` is not read by this service. To use photos, the Matching service loads each report's photo files from the Reports service and sends them base64-encoded in the request.
 
 ### Step 6: Frontend
 
@@ -353,6 +353,7 @@ export INTERNAL_SERVICE_TOKEN="paste-the-token-from-step-1"
 export EMBEDDING_CACHE_SIZE=1000
 export SIMILARITY_FLOOR=0.25
 export SIMILARITY_CEILING=0.80
+export GEMINI_VISION_MODEL="gemini-2.5-flash"   # optional: turns on photo matching
 ```
 
 Windows PowerShell:
@@ -365,6 +366,7 @@ $env:INTERNAL_SERVICE_TOKEN="paste-the-token-from-step-1"
 $env:EMBEDDING_CACHE_SIZE="1000"
 $env:SIMILARITY_FLOOR="0.25"
 $env:SIMILARITY_CEILING="0.80"
+$env:GEMINI_VISION_MODEL="gemini-2.5-flash"
 ```
 
 | Variable | Meaning | Suggested value |
@@ -376,6 +378,7 @@ $env:SIMILARITY_CEILING="0.80"
 | `EMBEDDING_CACHE_SIZE` | How many embeddings to keep in memory (optional, defaults to 1000) | `1000` |
 | `SIMILARITY_FLOOR` | Cosine at or below which the score is 0 | `0.25` (placeholder) |
 | `SIMILARITY_CEILING` | Cosine at or above which the score is 100 | `0.80` (placeholder) |
+| `GEMINI_VISION_MODEL` | Optional. A Gemini model that reads images, used to describe photos. Leave unset to ignore photos | `gemini-2.5-flash` (check the current model list) |
 
 `export` only lasts for the current terminal window. To avoid retyping, put the lines in a file such as `.env.local` **outside Git** (add it to `.gitignore`) and load it with `source .env.local` before starting.
 
