@@ -30,11 +30,11 @@ public class RecoveryRequest {
     @Column(name = "ownership_detail", nullable = false, columnDefinition = "TEXT")
     private String ownershipDetail;
 
-    @Transient
-    private Boolean ownershipVerified;
+    @Column(name = "ownership_verified", nullable = false)
+    private Boolean ownershipVerified = false;
 
-    @Transient
-    private Boolean shareContact;
+    @Column(name = "share_contact", nullable = false)
+    private Boolean shareContact = false;
 
     @Column(name = "contact_number", length = 20)
     private String contactNumber;
@@ -63,6 +63,12 @@ public class RecoveryRequest {
         }
         if (this.updatedAt == null) {
             this.updatedAt = now;
+        }
+        if (this.ownershipVerified == null) {
+            this.ownershipVerified = false;
+        }
+        if (this.shareContact == null) {
+            this.shareContact = false;
         }
         if (this.contactShared == null) {
             this.contactShared = false;
