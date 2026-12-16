@@ -2,7 +2,6 @@ package lk.nsbm.returntrail.matching;
 
 import lk.nsbm.returntrail.matching.service.AiUnavailableException;
 import lk.nsbm.returntrail.matching.service.GeminiEmbeddingClient;
-import lk.nsbm.returntrail.matching.service.GeminiVisionClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,7 +40,6 @@ class MatchingApiTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean GeminiEmbeddingClient gemini;
-    @MockitoBean GeminiVisionClient vision; // a mock is disabled by default: enabled() returns false
 
     @BeforeEach
     void vectors() {
@@ -144,66 +142,6 @@ class MatchingApiTest {
         when(gemini.embed(contains("black wallet"))).thenReturn(List.of(1.0, 0.0, 0.0));
         when(gemini.embed(contains("red umbrella"))).thenReturn(List.of(1.0, 0.0));
         call(VALID_BODY, TOKEN).andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
-    }
-
-    // --- photos ---
-
-    /** A found report written as "billfold" whose photo shows a black wallet, against a lost "black wallet". */
-    private static final String PHOTO_BODY = """
-            {"source":{"reportId":"L1","itemName":"black wallet","category":"wallet"},
-             "candidates":[
-               {"reportId":"F1","itemName":"billfold","category":"wallet",
-                "photos":[{"mimeType":"image/jpeg","data":"aGVsbG8="}]}]}""";
-
-    private void photoVectors() {
-        when(gemini.embed(contains("billfold"))).thenReturn(List.of(0.0, 0.0, 1.0));
-        when(gemini.embed(contains("Photo: a black wallet"))).thenReturn(List.of(1.0, 0.0, 0.0)); // last stub wins
-        when(vision.describe(any())).thenReturn("a black wallet");
-    }
-
-    @Test void photoDescriptionRaisesTheMatch() throws Exception {
-        photoVectors();
-        when(vision.enabled()).thenReturn(true);
-        call(PHOTO_BODY, TOKEN).andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].similarityScore", closeTo(100.0, 1e-9)));
-        verify(gemini).embed(contains("Photo: a black wallet"));
-    }
-
-    @Test void photosAreIgnoredWhenNoVisionModelIsSet() throws Exception {
-        photoVectors();
-        call(PHOTO_BODY, TOKEN).andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].similarityScore", closeTo(0.0, 1e-9)));
-        verify(vision, never()).describe(any());
-    }
-
-    @Test void samePhotoIsDescribedOnce() throws Exception {
-        photoVectors();
-        when(vision.enabled()).thenReturn(true);
-        call(PHOTO_BODY, TOKEN).andExpect(status().isOk());
-        call(PHOTO_BODY, TOKEN).andExpect(status().isOk());
-        verify(vision, times(1)).describe(any());
-    }
-
-    @Test void unsupportedOrBrokenPhotoIsBadRequest() throws Exception {
-        call(PHOTO_BODY.replace("image/jpeg", "image/gif"), TOKEN).andExpect(status().isBadRequest());
-        call(PHOTO_BODY.replace("aGVsbG8=", "not base64!"), TOKEN).andExpect(status().isBadRequest());
-        verifyNoInteractions(gemini);
-    }
-
-    @Test void moreThanThreePhotosIsBadRequest() throws Exception {
-        var photo = "{\"mimeType\":\"image/png\",\"data\":\"aGVsbG8=\"}";
-        call(PHOTO_BODY.replace("[{\"mimeType\":\"image/jpeg\",\"data\":\"aGVsbG8=\"}]",
-                "[" + String.join(",", photo, photo, photo, photo) + "]"), TOKEN)
-                .andExpect(status().isBadRequest());
-        verifyNoInteractions(gemini);
-    }
-
-    @Test void visionOutageReturns503() throws Exception {
-        photoVectors();
-        when(vision.enabled()).thenReturn(true);
-        when(vision.describe(any())).thenThrow(new AiUnavailableException());
-        call(PHOTO_BODY, TOKEN).andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
     }
 

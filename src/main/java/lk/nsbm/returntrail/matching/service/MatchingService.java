@@ -10,10 +10,9 @@ import java.util.List;
 @Service
 public class MatchingService {
     private final EmbeddingService embeddings;
-    private final PhotoDescriptionService photos;
     private final double floor, ceiling;
 
-    public MatchingService(EmbeddingService embeddings, PhotoDescriptionService photos,
+    public MatchingService(EmbeddingService embeddings,
                            @Value("${similarity.floor}") double floor,
                            @Value("${similarity.ceiling}") double ceiling) {
         if (floor < -1 || floor > 1 || ceiling < -1 || ceiling > 1)
@@ -21,7 +20,6 @@ public class MatchingService {
         if (floor >= ceiling)
             throw new IllegalStateException("SIMILARITY_FLOOR must be lower than SIMILARITY_CEILING");
         this.embeddings = embeddings;
-        this.photos = photos;
         this.floor = floor;
         this.ceiling = ceiling;
     }
@@ -41,16 +39,8 @@ public class MatchingService {
         }).toList();
     }
 
-    /**
-     * One vector per text of the report. When the report has photos, one more text is added: the report text plus
-     * what Gemini sees in the photos. Scores use the best pair, so a photo can only raise a match, never lower it,
-     * and a report without photos is still compared on its text alone.
-     */
     private List<List<Double>> embed(SimilarityRequest.Item item) {
-        var texts = new java.util.ArrayList<>(item.texts());
-        var descriptions = photos.describe(item);
-        if (!descriptions.isEmpty()) texts.add(item.textWithPhotos(descriptions));
-        return texts.stream().map(embeddings::get).toList();
+        return item.texts().stream().map(embeddings::get).toList();
     }
 
     /** similarityScore = (cosine - floor) / (ceiling - floor) * 100, limited to 0-100. */
