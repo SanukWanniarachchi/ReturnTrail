@@ -219,7 +219,8 @@ class ReportsApiDatabaseTest {
                 .andExpect(jsonPath("$.source.ownerId").value(sourceOwner))
                 .andExpect(jsonPath("$.candidates.length()").value(1))
                 .andExpect(jsonPath("$.candidates[0].id").value(candidate.getId()))
-                .andExpect(jsonPath("$.candidates[0].ownerId").value(candidateOwner));
+                .andExpect(jsonPath("$.candidates[0].ownerId").value(candidateOwner))
+                .andExpect(jsonPath("$.candidates[0].description").value(candidate.getDescription()));
 
         assertEquals("OPEN", sameOwner.getStatus());
         assertEquals("OPEN", wrongType.getStatus());

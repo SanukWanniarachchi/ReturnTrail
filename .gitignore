@@ -1,7 +1,18 @@
-# Compiled class file
-*.class
+# Maven build output (rebuilt with mvn package)
+target/
 
-# Log file
+# Local secrets: never commit the Gemini key or service token
+.env
+.env.local
+*.env
+
+# IDE and OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Logs
 *.log
 
 # BlueJ files

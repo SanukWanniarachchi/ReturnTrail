@@ -17,6 +17,7 @@ public record MatchingContextResponse(Entry source, List<Entry> candidates) {
             String itemName,
             String reportType,
             String category,
+            String description,
             String campusLocation,
             Instant occurredAt,
             String status,
@@ -24,8 +25,8 @@ public record MatchingContextResponse(Entry source, List<Entry> candidates) {
     ) {
         private static Entry from(Report report) {
             return new Entry(report.getId(), report.getItemName(), report.getReportType(),
-                    report.getCategory(), report.getCampusLocation(), report.getOccurredAt(),
-                    report.getStatus(), report.getOwnerId());
+                    report.getCategory(), report.getDescription(), report.getCampusLocation(),
+                    report.getOccurredAt(), report.getStatus(), report.getOwnerId());
         }
     }
 }
