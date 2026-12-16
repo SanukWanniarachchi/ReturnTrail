@@ -18,6 +18,41 @@ function PlaceAndTime({ report }) {
   )
 }
 
+const DAY = 24 * 60 * 60 * 1000
+const CATEGORY_NAMES = {
+  ELECTRONICS: 'electronics', STUDENT_ID: 'student ID', CLOTHING: 'clothing', PERSONAL_ITEMS: 'personal items', OTHER: 'other',
+}
+
+// Why two reports were suggested, using the README rule the Matching service scores with:
+// 50 points for the same category, 30 for the same place, 20 for times within 24 hours.
+// Both reports are already on screen, so this only describes them; it does not change the score.
+function matchReasons(mine, other) {
+  const reasons = []
+  if (mine.category === other.category) {
+    reasons.push({ points: 50, text: `Same category (${CATEGORY_NAMES[mine.category] ?? 'same type'})` })
+  }
+  if (mine.campusLocation.trim().toLowerCase() === other.campusLocation.trim().toLowerCase()) {
+    reasons.push({ points: 30, text: `Same place (${other.campusLocation})` })
+  }
+  if (Math.abs(new Date(mine.occurredAt) - new Date(other.occurredAt)) <= DAY) {
+    reasons.push({ points: 20, text: 'Within 24 hours of each other' })
+  }
+  return reasons
+}
+
+function WhyMatched({ mine, other }) {
+  const reasons = matchReasons(mine, other)
+  if (!reasons.length) return null
+  return (
+    <div className="why-matched">
+      <span className="why-title">Why it matched</span>
+      <ul>
+        {reasons.map(reason => <li key={reason.text}><b>+{reason.points}</b> {reason.text}</li>)}
+      </ul>
+    </div>
+  )
+}
+
 function ScoreRing({ score }) {
   return (
     <div className="ring" style={{ '--score': score }} role="img" aria-label={`Similarity ${score} out of 100`}>
@@ -104,6 +139,7 @@ function MatchCard({ item, index, asked, onDetails, onClaim }) {
         <strong>{other.itemName}</strong>
         <PlaceAndTime report={other} />
         <p className="hint">{`Matches your ${mine.reportType.toLowerCase()} report: ${mine.itemName}`}</p>
+        <WhyMatched mine={mine} other={other} />
         <div className="card-actions">
           <button type="button" onClick={() => onDetails(other.id)}>View details</button>
           {mine.reportType === 'LOST' && (
